@@ -1,0 +1,58 @@
+From 25761ea91e317838f204a7bbc562ac80b40890c7 Mon Sep 17 00:00:00 2001
+From: adi766 <adityakumarteli7846@gmail.com>
+Date: Sat, 23 Sep 2017 08:04:34 +0000
+Subject: [PATCH 8/9] Correction for old kernel & Remove space
+
+---
+ init/Android.mk       | 4 ++++
+ init/init.cpp         | 4 ++++
+ liblog/logger_write.c | 4 ++--
+ 3 files changed, 10 insertions(+), 2 deletions(-)
+
+diff --git a/init/Android.mk b/init/Android.mk
+index 0f5fe1ce6..7a68b004b 100644
+--- a/init/Android.mk
++++ b/init/Android.mk
+@@ -20,6 +20,10 @@ ifneq ($(TARGET_INIT_CONSOLE_TIMEOUT),)
+ init_options += -DCONSOLE_TIMEOUT_SEC=$(TARGET_INIT_CONSOLE_TIMEOUT)
+ endif
+ 
++ifeq ($(OLD_KERNEL),true)
++init_options += -Dold_kernel=\"$(TARGET_BOARD_PLATFORM)\"
++endif
++
+ init_cflags += \
+     $(init_options) \
+     -Wall -Wextra \
+diff --git a/init/init.cpp b/init/init.cpp
+index 8fa198ea3..ee5f03db3 100755
+--- a/init/init.cpp
++++ b/init/init.cpp
+@@ -366,7 +366,11 @@ static void export_kernel_boot_props() {
+         { "ro.boot.mode",       "ro.bootmode",   "unknown", },
+         { "ro.boot.baseband",   "ro.baseband",   "unknown", },
+         { "ro.boot.bootloader", "ro.bootloader", "unknown", },
++#ifndef old_kernel
+         { "ro.boot.hardware",   "ro.hardware",   "unknown", },
++#else
++        { "ro.boot.hardware",   "ro.hardware",   old_kernel, },
++#endif
+ #ifndef IGNORE_RO_BOOT_REVISION
+         { "ro.boot.revision",   "ro.revision",   "0", },
+ #endif
+diff --git a/liblog/logger_write.c b/liblog/logger_write.c
+index aa85dd8c3..c65a0cf1a 100644
+--- a/liblog/logger_write.c
++++ b/liblog/logger_write.c
+@@ -399,9 +399,9 @@ LIBLOG_ABI_PUBLIC int __android_log_buf_write(int bufID, int prio,
+         !strcmp(tag, "AudioMTKFilter") ||
+         !strcmp(tag, "AudioMTKStreamOut") ||
+         !strcmp(tag, "AudioVPWStreamIn") ||
+-	!strcmp(tag, "AudioDigitalControl") ||
++        !strcmp(tag, "AudioDigitalControl") ||
+         !strcmp(tag, "AudioLoopbackController") ||
+-	!strcmp(tag, "AudioMTKVolumeController") ||
++        !strcmp(tag, "AudioMTKVolumeController") ||
+         !strcmp(tag, "AudioDigitalControl") ||
+         !strcmp(tag, "AudioAnalogControl") ||
+         !strcmp(tag, "AudioAfeReg") ||

@@ -1,0 +1,39 @@
+From 6906e51c2d7dcd6e238edf492eaa28205c961d5f Mon Sep 17 00:00:00 2001
+From: adi766 <adityakumarteli7846@gmail.com>
+Date: Fri, 22 Sep 2017 16:32:00 +0000
+Subject: [PATCH 3/4] display name instead of numeric carrier
+
+---
+ .../internal/telephony/SubscriptionController.java   | 12 ++++++++++++
+ 1 file changed, 12 insertions(+)
+
+diff --git a/src/java/com/android/internal/telephony/SubscriptionController.java b/src/java/com/android/internal/telephony/SubscriptionController.java
+index e1824512..d412213f 100644
+--- a/src/java/com/android/internal/telephony/SubscriptionController.java
++++ b/src/java/com/android/internal/telephony/SubscriptionController.java
+@@ -263,6 +263,13 @@ public class SubscriptionController extends ISub.Stub {
+          broadcastSimInfoContentChanged();
+      }
+ 
++     private boolean isNumeric(String str) {
++         for (char c : str.toCharArray()) {
++             if (!Character.isDigit(c)) return false;
++         }
++         return true;
++     }
++
+     /**
+      * New SubInfoRecord instance and fill in detail info
+      * @param cursor
+@@ -306,6 +313,11 @@ public class SubscriptionController extends ISub.Stub {
+                     + " userNwMode:" + userNwMode);
+         }
+ 
++        if (isNumeric(carrierName)) {
++            carrierName = displayName;
++            logd("[getSubInfoRecord] carrierName changed to: " + displayName);
++        }
++
+         // If line1number has been set to a different number, use it instead.
+         String line1Number = mTelephonyManager.getLine1Number(id);
+         if (!TextUtils.isEmpty(line1Number) && !line1Number.equals(number)) {

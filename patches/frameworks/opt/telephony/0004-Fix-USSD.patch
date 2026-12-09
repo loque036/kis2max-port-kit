@@ -1,0 +1,43 @@
+From 256cee4dcdc934fd8071b0e719b036c47ddb5b8d Mon Sep 17 00:00:00 2001
+From: adi766 <adityakumarteli7846@gmail.com>
+Date: Fri, 22 Sep 2017 16:33:54 +0000
+Subject: [PATCH 4/4] Fix USSD
+
+---
+ .../com/android/internal/telephony/GsmCdmaPhone.java     | 9 ++++++++-
+ 1 file changed, 8 insertions(+), 1 deletion(-)
+
+diff --git a/src/java/com/android/internal/telephony/GsmCdmaPhone.java b/src/java/com/android/internal/telephony/GsmCdmaPhone.java
+index 928593cd..88c7aea0 100644
+--- a/src/java/com/android/internal/telephony/GsmCdmaPhone.java
++++ b/src/java/com/android/internal/telephony/GsmCdmaPhone.java
+@@ -1465,6 +1465,7 @@ public class GsmCdmaPhone extends Phone {
+         }
+     }
+ 
++
+     @Override
+     public String getMeid() {
+         if (isPhoneTypeGsm()) {
+@@ -1998,7 +1999,12 @@ public class GsmCdmaPhone extends Phone {
+             // Complete pending USSD
+ 
+             if (isUssdRelease) {
+-                found.onUssdRelease();
++                // MTK weirdness
++                if(ussdMessage != null) {
++                    found.onUssdFinished(ussdMessage, isUssdRequest);
++                } else {
++                    found.onUssdRelease();
++                }
+             } else if (isUssdError) {
+                 found.onUssdFinishedError();
+             } else {
+@@ -2751,6 +2757,7 @@ public class GsmCdmaPhone extends Phone {
+ 
+     private boolean isManualSelProhibitedInGlobalMode() {
+         boolean isProhibited = false;
++
+         final String configString = getContext().getResources().getString(com.android.internal.
+                 R.string.prohibit_manual_network_selection_in_gobal_mode);
+ 

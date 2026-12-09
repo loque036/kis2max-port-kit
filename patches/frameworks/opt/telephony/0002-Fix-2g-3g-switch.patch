@@ -1,0 +1,62 @@
+From bf38fcff152521d6eed38ff65837d8a1a6a3b60a Mon Sep 17 00:00:00 2001
+From: adi766 <adityakumarteli7846@gmail.com>
+Date: Fri, 22 Sep 2017 16:27:47 +0000
+Subject: [PATCH 2/4] Fix 2g/3g switch
+
+---
+ .../com/android/internal/telephony/Phone.java | 41 ++++++++++++-------
+ 1 file changed, 26 insertions(+), 15 deletions(-)
+
+diff --git a/src/java/com/android/internal/telephony/Phone.java b/src/java/com/android/internal/telephony/Phone.java
+index 7f0b1b80..00205e9a 100644
+--- a/src/java/com/android/internal/telephony/Phone.java
++++ b/src/java/com/android/internal/telephony/Phone.java
+@@ -1854,22 +1854,33 @@ public abstract class Phone extends Handler implements PhoneInternalInterface {
+         int modemRaf = getRadioAccessFamily();
+         int rafFromType = RadioAccessFamily.getRafFromNetworkType(networkType);
+ 
+-        if (modemRaf == RadioAccessFamily.RAF_UNKNOWN
+-                || rafFromType == RadioAccessFamily.RAF_UNKNOWN) {
+-            Rlog.d(LOG_TAG, "setPreferredNetworkType: Abort, unknown RAF: "
+-                    + modemRaf + " " + rafFromType);
+-            if (response != null) {
+-                CommandException ex;
+-
+-                ex = new CommandException(CommandException.Error.GENERIC_FAILURE);
+-                AsyncResult.forMessage(response, null, ex);
+-                response.sendToTarget();
+-            }
+-            return;
+-        }
++        int filteredType = 0;
+ 
+-        int filteredRaf = (rafFromType & modemRaf);
+-        int filteredType = RadioAccessFamily.getNetworkTypeFromRaf(filteredRaf);
++        switch (rafFromType) {
++        case 101902:
++                filteredType = RILConstants.NETWORK_MODE_WCDMA_PREF;
++                break;
++        case 65542:
++                filteredType = RILConstants.NETWORK_MODE_GSM_ONLY;
++                break;
++        case 36360:
++                filteredType = RILConstants.NETWORK_MODE_WCDMA_ONLY;
++                break;
++        default:
++                if ((modemRaf == RadioAccessFamily.RAF_UNKNOWN
++                        || rafFromType == RadioAccessFamily.RAF_UNKNOWN)) {
++                        Rlog.d(LOG_TAG, "setPreferredNetworkType: Abort, unknown RAF: " +
++                         modemRaf + " " + rafFromType);
++                        if (response != null) {
++                            CommandException ex;
++
++                                ex = new CommandException(CommandException.Error.GENERIC_FAILURE);
++                                AsyncResult.forMessage(response, null, ex);
++                                response.sendToTarget();
++                        }
++                        return;
++                }
++        }
+ 
+         Rlog.d(LOG_TAG, "setPreferredNetworkType: networkType = " + networkType
+                 + " modemRaf = " + modemRaf

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- ZTE Kis II Max (V815W, MT6572): LineageOS 14.1 on the stock KitKat 3.4.67 kernel.
+     The MediaTek changes from github.com/TestMT6572 (their Micromax A102 set) are carried as patches in
+     device/zte/v815w/patches on top of current LineageOS: their forks stopped in 2017-18 and miss years
+     of LineageOS security fixes. Only system/sepolicy (0 commits behind) is used as their fork. -->
+<manifest>
+  <remote name="testmt" fetch="https://github.com/TestMT6572" revision="cm-14.1" />
+
+  <remove-project name="LineageOS/android_system_sepolicy" />
+  <project path="system/sepolicy" name="android_system_sepolicy" remote="testmt" groups="pdk" />
+</manifest>

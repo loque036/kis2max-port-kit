@@ -1,0 +1,21 @@
+diff --git a/InCallUI/src/com/android/incallui/InCallPresenter.java b/InCallUI/src/com/android/incallui/InCallPresenter.java
+index fb96a1aa12..f4d4c515e3 100644
+--- a/InCallUI/src/com/android/incallui/InCallPresenter.java
++++ b/InCallUI/src/com/android/incallui/InCallPresenter.java
+@@ -1876,15 +1876,7 @@ public void onDeviceOrientationChange(int orientation) {
+      * @return returns whether the new orientation mode was set successfully or not.
+      */
+     public boolean setInCallAllowsOrientationChange(int orientation) {
+-        if (mInCallActivity == null) {
+-            Log.e(this, "InCallActivity is null. Can't set requested orientation.");
+-            return false;
+-        }
+-
+-        mInCallActivity.setRequestedOrientation(orientation);
+-        mInCallActivity.enableInCallOrientationEventListener(
+-                orientation == InCallOrientationEventListener.FULL_SENSOR_SCREEN_ORIENTATION);
+-        return true;
++        return false;
+     }
+ 
+     /* returns TRUE if screen is turned ON else false */

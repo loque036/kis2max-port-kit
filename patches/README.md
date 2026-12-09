@@ -1,9 +1,29 @@
 # Source patches
 
-Patches on top of the LineageOS cm-14.1 + TestMT6572 tree, by project path. Apply with
-`device/zte/v815w/tools/apply-patches.sh` from the top of the tree after `repo sync`.
+The ROM is current LineageOS cm-14.1 plus these patches, by project path. Apply them with
+`device/zte/v815w/tools/apply-patches.sh` from the top of the tree after every `repo sync`
+(already-applied patches are skipped).
 
-- `system/bt/0001`: skips the vendor BLE offload features query at controller start-up and reports
-  none. This is the only MediaTek change in the TestMT6572 bt fork ("Fix bluetooth", a79814bf). The
-  fork itself is 180 commits behind LineageOS (security fixes up to 2024, including the HID backport
-  whose API change broke the build), so system/bt stays LineageOS and carries this one hunk.
+## MediaTek changes from TestMT6572
+
+[TestMT6572](https://github.com/TestMT6572) made LineageOS 14.1 run on MT6572 phones with the stock
+KitKat kernel (Micromax A102). Their forks stopped in 2017-18 and are 6 to 262 commits behind
+LineageOS, missing years of security fixes, and mixing them with current LineageOS broke the build
+(the 2024 HID backport, `SQLiteTokenizer`). So the forks are not used; their MediaTek changes are:
+
+| Project | Patches | From |
+|---|---|---|
+| frameworks/base | 0001 (squashed: graphics, hwui, MTP, camera, carrier name, KernelUidCpuTimeReader, NativeDaemonConnector, MediaPlayer JNI, BatteryStats) | fork diff vs LineageOS |
+| frameworks/av | 0001 (squashed: MTK audio stubs, camera parameters, OMXCodec, color formats, dpframework headers) | fork diff vs LineageOS |
+| frameworks/native | 0001 MediaTek: Fix Graphics | commit 9e109b3a |
+| frameworks/opt/telephony | 0001-0004 (fake ICCID, 2G/3G switch, carrier name, USSD) | commits |
+| system/core | 0001-0009 (battery voltage, MTK mkbootimg, permissive init, MTK serial, old-kernel fixes, log noise) | commits |
+| external/wpa_supplicant_8, packages/apps/Dialer, packages/services/Telephony, system/netd, vendor/codeaurora/telephony | 0001 (squashed) | fork diff vs LineageOS |
+| system/bt | 0001 skip the BLE offload features query (their "Fix bluetooth", a79814bf, redone on LineageOS) | |
+
+system/core 0003 keeps only the init.cpp half (always permissive); LineageOS already has the
+service.cpp half as fb9270766. system/sepolicy is still their fork (0 commits behind), in the
+local manifest.
+
+Squashed patches come from `https://github.com/LineageOS/<repo>/compare/cm-14.1...TestMT6572:<repo>:cm-14.1.diff`;
+the others from `git format-patch --cherry-pick --right-only los/cm-14.1...mtk/cm-14.1`.

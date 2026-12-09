@@ -87,7 +87,7 @@ TARGET_USE_CUSTOM_LUN_FILE_PATH := "/sys/devices/virtual/android_usb/android0/f_
 # Recovery: TWRP for this phone is its own tree (android_device_zte_v815w-twrp). The in-tree
 # recovery is still built, because the OTA tools need its fstab, but it is never flashed: it came out
 # 8.4 MB, so BOARD_RECOVERYIMAGE_PARTITION_SIZE (6291456) is left unset to skip the size check, and
-# flash_recovery never runs (disabled in init.rc, and the TestMT6572 system/core comments out its
+# flash_recovery never runs (disabled in init.rc, and LineageOS 14.1 comments out its
 # persist.sys.recovery_update trigger), so the installed TWRP stays.
 
 # TWRP
