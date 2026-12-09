@@ -7,7 +7,10 @@
 /emmc@cache         /cache          ext4    noatime,nosuid,nodev,noauto_da_alloc,discard	wait,check
 /emmc@protect_f     /protect_f      ext4    noatime,nosuid,nodev,noauto_da_alloc,discard	wait,check
 /emmc@protect_s     /protect_s      ext4    noatime,nosuid,nodev,noauto_da_alloc,discard	wait,check
-/devices/platform/mtk-msdc.0/mmc_host/mmc0/mmc0*	auto	vfat	defaults	voldmanaged=sdcard0:7,nonremovable,noemulatedsd
+# Internal storage is the FAT partition 7 of the eMMC. The pattern must end at block/mmcblk0: vold's
+# fnmatch lets "*" cross "/", so "mmc0*" also matched the eMMC boot areas mmcblk0boot0/boot1, which
+# showed up as two extra, damaged "sdcard0" volumes and could be picked as primary storage.
+/devices/platform/mtk-msdc.0/mmc_host/mmc0/mmc0:*/block/mmcblk0	auto	vfat	defaults	voldmanaged=sdcard0:7,nonremovable,noemulatedsd
 /devices/platform/mtk-msdc.1/mmc_host*	auto	auto	defaults        voldmanaged=sdcard1:auto,noemulatedsd
 /devices/platform/mt_usb* auto auto defaults voldmanaged=usb:auto
 
