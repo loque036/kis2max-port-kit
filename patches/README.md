@@ -18,8 +18,11 @@ LineageOS, missing years of security fixes, and mixing them with current Lineage
 | frameworks/native | 0001 MediaTek: Fix Graphics | commit 9e109b3a |
 | frameworks/opt/telephony | 0001-0004 (fake ICCID, 2G/3G switch, carrier name, USSD) | commits |
 | system/core | 0001-0009 (battery voltage, MTK mkbootimg, permissive init, MTK serial, old-kernel fixes, log noise) | commits |
-| external/wpa_supplicant_8, packages/apps/Dialer, packages/services/Telephony, system/netd, vendor/codeaurora/telephony | 0001 (squashed) | fork diff vs LineageOS |
+| external/wpa_supplicant_8, packages/apps/Dialer, packages/services/Telephony, system/netd | 0001 (squashed) | fork diff vs LineageOS |
 | system/bt | 0001 skip the BLE offload features query (their "Fix bluetooth", a79814bf, redone on LineageOS) | |
+
+Not carried: vendor/codeaurora/telephony's one change, which only strips LineageOS's IMS phone-id
+lookup from QtiImsExtUtils (an older-API workaround; the Kis has no IMS).
 
 system/core 0003 keeps only the init.cpp half (always permissive); LineageOS already has the
 service.cpp half as fb9270766. system/sepolicy is still their fork (0 commits behind), in the
