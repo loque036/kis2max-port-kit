@@ -84,6 +84,11 @@ BOARD_MKBOOTIMG_ARGS := --mtk 1
 
 TARGET_USE_CUSTOM_LUN_FILE_PATH := "/sys/devices/virtual/android_usb/android0/f_mass_storage/lun%d/file"
 
+# Recovery: the ROM does not build or ship one. TWRP for this phone is its own tree
+# (android_device_zte_v815w-twrp); the in-tree build came out 8.4 MB for the 6 MiB partition, and
+# the ROM must never overwrite the installed TWRP. The TW_ flags below stay for reference.
+TARGET_NO_RECOVERY := true
+
 # TWRP
 TARGET_NO_TWO_STEP_RECOVERY := true
 TW_USE_MODEL_HARDWARE_ID_FOR_DEVICE_ID := true
