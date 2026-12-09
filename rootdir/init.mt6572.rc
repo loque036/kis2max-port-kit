@@ -81,6 +81,13 @@ on post-fs
     chmod 0660 /dev/Vcodec
     chown system media /dev/Vcodec
 
+    # drvbd (MediaTek "driver base" check daemon, below) reads these. As in the stock KitKat init.rc.
+    exec /system/bin/mknod /dev/devmap c 196 0
+    chmod 0440 /dev/devmap
+    chown root system /dev/devmap
+    chmod 0440 /dev/mtk_disp
+    chown system system /dev/mtk_disp
+
     exec /system/bin/mknod /dev/stpwmt c 190 0
     exec /system/bin/mknod /dev/stpgps c 191 0
     exec /system/bin/mknod /dev/stpbt  c 192 0
@@ -180,7 +187,11 @@ on post-fs-data
     chown dhcp dhcp /data/misc/dhcp
 
     # create basic filesystem structure
-    mkdir /data/nvram 0771 root system
+    # /data/nvram itself is made above as 2770 root nvram, as in stock. A second mkdir here used to
+    # turn it into 0771 root system, so the folders nvram_daemon makes lost the nvram group.
+    # Builds up to 15 ran nvram_daemon as root, so APCFG may still be root-owned: hand it back.
+    exec /system/bin/chown -R nvram:nvram /data/nvram/APCFG
+    exec /system/bin/chmod -R ug+rwX /data/nvram/APCFG
     mkdir /data/nvram/bt 2771 bluetooth bluetooth
     mkdir /data/nvram/media 0771 media audio
     mkdir /data/misc/touchpanel 0755 root system
@@ -803,11 +814,21 @@ service iprenew_p2p /system/bin/dhcpcd -n
     disabled
     oneshot
 
+# Runs as nvram, as in stock: the calibration files it restores (APCFG) must stay writable for the
+# nvram group, which audioserver is in (patches/frameworks/av/0002).
 service nvram_daemon /system/bin/nvram_daemon
     class main
-    user root
+    user nvram
     group nvram system
     oneshot
+
+# MediaTek's speech enhancement library checks with drvbd before it processes audio. Without it the
+# check times out after 10 s and the library crashes audioserver on purpose (fault address 0xddeeaa..),
+# which made audioserver restart over and over (speaker pops, recording failed).
+service drvbd /system/bin/drvbd
+    class main
+    user system
+    group system
 
 service NvRAMAgent /system/bin/nvram_agent_binder
      user system
