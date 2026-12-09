@@ -22,7 +22,8 @@ LOCAL_SRC_FILES := \
     mtk_ril.cpp \
     icu51.c \
     icu53.c \
-    icu55.c
+    icu55.c \
+    pmem.c
 
 LOCAL_SHARED_LIBRARIES := libbinder liblog libicuuc libui libcrypto
 LOCAL_MODULE := libmtk_symbols
