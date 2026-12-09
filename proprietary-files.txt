@@ -2,6 +2,10 @@
 # Base: the Micromax A102 list (TestMT6572, MT6572, LOS 14.1 on the stock KK kernel), keeping the
 # files the Kis has; then the Kis's own HALs. tools/mkvendor.py adds the libraries these need.
 
+# Left out on purpose: framework libraries Lineage builds for Nougat (libaudioflinger,
+# libaudio-resampler, libOpenMAXAL, libreference-ril) and the generic keystore/local_time/power HALs.
+# A KitKat copy of those would override the Nougat build and break audioserver and friends.
+
 # From the A102 list
 bin/6620_launcher
 bin/akmd09911
@@ -80,10 +84,7 @@ lib/hw/gps.default.so
 lib/hw/gralloc.default.so
 lib/hw/gralloc.mt6572.so
 lib/hw/hwcomposer.mt6572.so
-lib/hw/keystore.default.so
 lib/hw/lights.default.so
-lib/hw/local_time.default.so
-lib/hw/power.default.so
 lib/hw/sensors.default.so
 lib/libAGifEncoder.so
 lib/libGdmaScalerPipe.so
@@ -94,17 +95,14 @@ lib/libMtkOmxCore.so
 lib/libMtkOmxVdec.so
 lib/libMtkOmxVenc.so
 lib/libMtkVideoTranscoder.so
-lib/libOpenMAXAL.so
 lib/libSwJpgCodec.so
 lib/liba3m.so
 lib/libaed.so
-lib/libaudio-resampler.so
 lib/libaudio.primary.default.so
 lib/libaudiocompensationfilter.so
 lib/libaudiocomponentengine.so
 lib/libaudiocustparam.so
 lib/libaudiodcrflt.so
-lib/libaudioflinger.so
 lib/libaudiosetting.so
 lib/libbessound_hd_mtk.so
 lib/libbessound_mtk.so
@@ -160,7 +158,6 @@ lib/libnvram_daemon_callback.so
 lib/libnvram_platform.so
 lib/libnvram_sec.so
 lib/libnvramagentclient.so
-lib/libreference-ril.so
 lib/librilmtk.so
 lib/librilmtkmd2.so
 lib/libsched.so
