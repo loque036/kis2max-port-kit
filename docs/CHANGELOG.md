@@ -10,6 +10,18 @@ system and data (`/data/nvram` holds the IMEI and calibration).
 
 ## LineageOS 14.1 (Android 7.1.2)
 
+### 2026-12-09, build 16 (fixes up to 15)
+
+- Storage (14): one internal storage volume instead of three; screenshots, camera saves and app
+  exports work again. Tested on build 16.
+- Audio (15): no more audioserver crash loop, so no speaker pops from it; microphone recording
+  works and the audio driver reads its calibration. Tested on build 16 (recording and playback
+  without a crash; sound quality not judged yet).
+- Known issues: taking a photo crashes the camera service (the MediaTek display client gets a
+  preview buffer it measures as 0 bytes); the GPS side holds a wake lock, so the phone never deep
+  sleeps; the Wi-Fi hotspot crashes the stock kernel when a Wi-Fi 6 device joins (patched kernel
+  ready, not flashed yet); AGPS and Widevine do not load; SELinux permissive.
+
 ### 2026-12-09, build 14 (fixes up to 13)
 
 - First build that boots to Android: setup wizard, Wi-Fi scanning, camera module, sensors and the

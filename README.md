@@ -2,7 +2,7 @@
 
 <!-- badges: static shields.io images; the build badge is updated after every build -->
 ![LineageOS](https://img.shields.io/badge/LineageOS-14.1_(Android_7.1.2)-167C80)
-![Build](https://img.shields.io/badge/build-passing_(build_14)-brightgreen)
+![Build](https://img.shields.io/badge/build-passing_(build_16)-brightgreen)
 ![Last good build](https://img.shields.io/badge/last_good_build-2026--12--09-brightgreen)
 ![SELinux](https://img.shields.io/badge/SELinux-permissive-orange)
 ![License](https://img.shields.io/badge/license-Apache_2.0-blue)
