@@ -10,6 +10,14 @@ system and data (`/data/nvram` holds the IMEI and calibration).
 
 ## LineageOS 14.1 (Android 7.1.2)
 
+### 2026-12-09, build 17 (fixes up to 17)
+
+- Camera (16): photos are saved (full size, 1728x2880); reopening the camera after going home
+  works. Tested on build 17. Video recording not tested yet.
+- Features (17): USB host declared; no more fake gyroscope, front camera or 5-finger touch.
+  USB OTG devices still get no power (under investigation).
+- Known issues: same as build 16, minus the camera.
+
 ### 2026-12-09, build 16 (fixes up to 15)
 
 - Storage (14): one internal storage volume instead of three; screenshots, camera saves and app
