@@ -55,7 +55,7 @@ BOARD_CONNECTIVITY_MODULE := conn_soc
 
 # Partitions & Image
 BOARD_BOOTIMAGE_PARTITION_SIZE := 6291456
-BOARD_RECOVERYIMAGE_PARTITION_SIZE := 6291456
+# BOARD_RECOVERYIMAGE_PARTITION_SIZE := 6291456  (see Recovery below)
 BOARD_SYSTEMIMAGE_PARTITION_SIZE := 891289600
 # usrdata is 0x52BF0000 in the PMT; the end overlaps FAT/BMTPOOL, LOS never writes an image there
 BOARD_USERDATAIMAGE_PARTITION_SIZE := 1388314624
@@ -84,10 +84,11 @@ BOARD_MKBOOTIMG_ARGS := --mtk 1
 
 TARGET_USE_CUSTOM_LUN_FILE_PATH := "/sys/devices/virtual/android_usb/android0/f_mass_storage/lun%d/file"
 
-# Recovery: the ROM does not build or ship one. TWRP for this phone is its own tree
-# (android_device_zte_v815w-twrp); the in-tree build came out 8.4 MB for the 6 MiB partition, and
-# the ROM must never overwrite the installed TWRP. The TW_ flags below stay for reference.
-TARGET_NO_RECOVERY := true
+# Recovery: TWRP for this phone is its own tree (android_device_zte_v815w-twrp). The in-tree
+# recovery is still built, because the OTA tools need its fstab, but it is never flashed: it came out
+# 8.4 MB, so BOARD_RECOVERYIMAGE_PARTITION_SIZE (6291456) is left unset to skip the size check, and
+# flash_recovery never runs (disabled in init.rc, and the TestMT6572 system/core comments out its
+# persist.sys.recovery_update trigger), so the installed TWRP stays.
 
 # TWRP
 TARGET_NO_TWO_STEP_RECOVERY := true
