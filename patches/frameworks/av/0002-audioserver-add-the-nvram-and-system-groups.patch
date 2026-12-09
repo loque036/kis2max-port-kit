@@ -1,0 +1,30 @@
+From 740461e237c2381e93372b0d6dfd94ea1c5c8c70 Mon Sep 17 00:00:00 2001
+From: loque036 <30961953+loque036@users.noreply.github.com>
+Date: Wed, 9 Dec 2026 13:44:42 +0100
+Subject: [PATCH] audioserver: add the nvram and system groups for the MediaTek
+ audio HAL
+
+The stock MT6572 audio HAL reads its calibration from /data/nvram/APCFG. Without these
+groups audioserver cannot open it and falls back to default volumes and speech settings.
+
+Change-Id: If824c364bf3357f714e2b28d81ed5d9710a2c71c
+---
+ media/audioserver/audioserver.rc | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/media/audioserver/audioserver.rc b/media/audioserver/audioserver.rc
+index d8d3023..31981e3 100644
+--- a/media/audioserver/audioserver.rc
++++ b/media/audioserver/audioserver.rc
+@@ -2,6 +2,7 @@ service audioserver /system/bin/audioserver
+     class main
+     user audioserver
+     # media gid needed for /dev/fm (radio) and for /data/misc/media (tee)
+-    group audio camera drmrpc inet media mediadrm net_bt net_bt_admin net_bw_acct qcom_diag
++    # MediaTek: the stock audio HAL keeps its calibration (volumes, speech, DC offset) in /data/nvram
++    group audio camera drmrpc inet media mediadrm net_bt net_bt_admin net_bw_acct qcom_diag nvram system
+     ioprio rt 4
+     writepid /dev/cpuset/foreground/tasks /dev/stune/foreground/tasks
+-- 
+2.43.0
+
