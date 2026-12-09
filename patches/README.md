@@ -16,6 +16,7 @@ LineageOS, missing years of security fixes, and mixing them with current Lineage
 | frameworks/base | 0001 (squashed: graphics, hwui, MTP, camera, carrier name, KernelUidCpuTimeReader, NativeDaemonConnector, MediaPlayer JNI, BatteryStats) | fork diff vs LineageOS |
 | frameworks/av | 0001 (squashed: MTK audio stubs, camera parameters, OMXCodec, color formats, dpframework headers) | fork diff vs LineageOS |
 | frameworks/av | 0002 audioserver gets the nvram and system groups, so the stock audio HAL can read its calibration in /data/nvram | ours |
+| frameworks/av | 0003 cameraserver gets the media/system groups and preloads libmtkjpeg, so the stock JPEG encoder does not bind to the platform libjpeg | ours |
 | frameworks/native | 0001 MediaTek: Fix Graphics | commit 9e109b3a |
 | frameworks/opt/telephony | 0001-0004 (fake ICCID, 2G/3G switch, carrier name, USSD) | commits |
 | system/core | 0001-0009 (battery voltage, MTK mkbootimg, permissive init, MTK serial, old-kernel fixes, log noise) | commits |

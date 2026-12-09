@@ -1,0 +1,39 @@
+From 02d908514f849b31847c2d871ecab5c2c8382f23 Mon Sep 17 00:00:00 2001
+From: loque036 <30961953+loque036@users.noreply.github.com>
+Date: Wed, 9 Dec 2026 19:10:54 +0100
+Subject: [PATCH] cameraserver: groups and libmtkjpeg preload for the MediaTek
+ camera HAL
+
+Taking a photo killed cameraserver. The stock MT6572 JPEG encoder (libJpgEncPipe) is built
+against MediaTek's libmtkjpeg, but libcameraservice already loads the platform libjpeg, so the
+jpeg_* calls went there; jpeg_CreateCompress then fails its struct size check and libjpeg's
+error handler calls exit(), which tore the camera down mid-capture (pure virtual call, abort).
+Preloading libmtkjpeg makes its symbols win. The extra groups let the HAL open the media and
+system owned MediaTek nodes, as the KitKat media server could.
+
+Change-Id: Ib1c230471f2acc04ff8ac221a571e83c5e44dde2
+---
+ camera/cameraserver/cameraserver.rc | 8 +++++++-
+ 1 file changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/camera/cameraserver/cameraserver.rc b/camera/cameraserver/cameraserver.rc
+index fea5a1d..004e559 100644
+--- a/camera/cameraserver/cameraserver.rc
++++ b/camera/cameraserver/cameraserver.rc
+@@ -1,6 +1,12 @@
+ service cameraserver /system/bin/cameraserver
+     class main
+     user cameraserver
+-    group audio camera input drmrpc
++    # MediaTek: the stock camera HAL opens nodes owned by media and system (/dev/MTK_SMI and others),
++    # as the KitKat media server could.
++    group audio camera input drmrpc media system graphics sdcard_rw nvram
++    # MediaTek: the stock JPEG encoder (libJpgEncPipe) needs its own libjpeg build, libmtkjpeg.
++    # libcameraservice already loads the platform libjpeg, which would win the jpeg_* symbols; then
++    # jpeg_CreateCompress fails its struct size check and libjpeg calls exit() mid-capture.
++    setenv LD_PRELOAD libxlog.so:libmtk_symbols.so:libmtkjpeg.so
+     ioprio rt 4
+     writepid /dev/cpuset/camera-daemon/tasks /dev/stune/top-app/tasks
+-- 
+2.43.0
+
