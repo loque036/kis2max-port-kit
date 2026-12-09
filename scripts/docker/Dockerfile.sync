@@ -1,0 +1,15 @@
+# Image for `repo sync` only (scripts/sync.sh). The build image (Ubuntu 16.04) has no python3 >= 3.6,
+# which the current repo tool needs, so the sync runs in this one.
+FROM ubuntu:22.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      ca-certificates curl git git-lfs python3 python-is-python3 \
+    && rm -rf /var/lib/apt/lists/* \
+    && curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo -o /usr/local/bin/repo \
+    && chmod 755 /usr/local/bin/repo
+
+RUN groupadd -g 1000 builder && useradd -m -u 1000 -g 1000 -s /bin/bash builder
+USER builder
+ENV USER=builder HOME=/home/builder
+WORKDIR /src
