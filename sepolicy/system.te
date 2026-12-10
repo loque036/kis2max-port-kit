@@ -40,3 +40,29 @@ allow toolbox self:capability { chown fowner fsetid dac_override };
 allow toolbox nvdata_file:dir { r_dir_perms setattr };
 allow toolbox nvdata_file:file { getattr setattr };
 allow init tmpfs:lnk_file create;
+
+# --- Found by booting build 23 enforcing (2026-12-10)
+
+# The MediaTek blobs need libmtk_symbols.so, loaded with LD_PRELOAD (TARGET_LDPRELOAD). A domain
+# transition marks the new process secure unless init may skip that, and the linker then drops
+# LD_PRELOAD: surfaceflinger, the media servers and zygote failed to link and crash-looped.
+allow init { domain -lmkd }:process noatsecure;
+allow init mtk_mknod:process { siginh rlimitinh };
+
+# Nodes made by mknod start as plain device; init relabels them (restorecon in init.mt6572.rc)
+allow init device:chr_file relabelfrom;
+allow init { wmtWifi_device stpbt_device gps_device wmt_device fm_device video_device graphics_device }:chr_file relabelto;
+
+# NvRAMAgent: servicemanager checks the caller before registering the service
+allow servicemanager nvram_agent:dir search;
+allow servicemanager nvram_agent:file r_file_perms;
+allow servicemanager nvram_agent:process getattr;
+
+# Audio HAL keeps /dev/ebc open
+allow audioserver mtk_ebc_device:chr_file rw_file_perms;
+
+# zram: init's swapon_all runs mkswap (toolbox)
+allow toolbox ram_device:blk_file rw_file_perms;
+
+# fsck on /protect_f and /protect_s at boot
+allow fsck protect_block_device:blk_file rw_file_perms;

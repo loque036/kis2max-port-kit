@@ -24,6 +24,7 @@ mtk_daemon(mnld)             # GPS engine
 mtk_daemon(agpsd)            # GPS assistance
 mtk_daemon(bgw)
 mtk_daemon(thermal_manager)
+mtk_daemon(terservice)
 
 # NvRAMAgent registers a binder service
 type nvram_agent_service, service_manager_type;

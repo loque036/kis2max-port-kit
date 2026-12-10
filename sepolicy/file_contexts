@@ -27,6 +27,7 @@
 /dev/ccci_pcm_rx                u:object_r:audio_device:s0
 /dev/ccci_pcm_tx                u:object_r:audio_device:s0
 /dev/mtk-kpd                    u:object_r:input_device:s0
+/dev/ebc                        u:object_r:mtk_ebc_device:s0
 
 # Modem (CCCI) and the GSM 07.10 multiplexer
 /dev/ccci_(fs|ioctl[0-9]|ipc.*|md_log.*|monitor|uem.*)  u:object_r:ccci_device:s0
@@ -61,7 +62,8 @@
 # Sockets
 /dev/socket/mnld                u:object_r:mnld_socket:s0
 /dev/socket/agpsd               u:object_r:agpsd_socket:s0
-/dev/socket/rild2               u:object_r:rild_socket:s0
+/dev/socket/rild[0-9]           u:object_r:rild_socket:s0
+/dev/socket/rild-(atci|oem|mtk-.*) u:object_r:rild_socket:s0
 
 # MediaTek daemons
 /system/bin/ccci_mdinit         u:object_r:ccci_mdinit_exec:s0
@@ -79,3 +81,4 @@
 /system/bin/wifi2agps           u:object_r:agpsd_exec:s0
 /system/xbin/BGW                u:object_r:bgw_exec:s0
 /system/bin/thermal_manager     u:object_r:thermal_manager_exec:s0
+/system/bin/terservice          u:object_r:terservice_exec:s0

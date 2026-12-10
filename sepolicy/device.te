@@ -6,6 +6,7 @@ type stpbt_device, dev_type;
 type fm_device, dev_type;
 type nvram_device, dev_type;
 type protect_block_device, dev_type;
+type mtk_ebc_device, dev_type;
 
 # MediaTek data and sockets
 type nvdata_file, file_type, data_file_type;
