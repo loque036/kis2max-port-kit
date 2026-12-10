@@ -1,0 +1,59 @@
+From 7bd29cc3339f7ea033a1b32c5f904de10866e843 Mon Sep 17 00:00:00 2001
+From: kis2max patches <kis2max@localhost>
+Date: Thu, 10 Dec 2026 03:10:19 +0100
+Subject: [PATCH] CameraSource: video recording with MediaTek KitKat camera
+ HALs
+
+MediaTek camera HALs report their video frames as yuv420i-yyuvyy-3plane.
+CameraSource did not know the name and aborted mediaserver as soon as a
+recording started. MediaTek KitKat mapped it to OMX_COLOR_FormatYUV420Planar.
+
+The same HALs also refuse store_meta_data_in_buffers(false). YUV frames are
+their default and KitKat never made that call, so on MediaTek a refusal of
+VIDEO_BUFFER_MODE_DATA_CALLBACK_YUV no longer stops the recording.
+
+Change-Id: Ib88a64dbfb20179d8218f8883611c0cbe0d9a1b6
+---
+ media/libstagefright/CameraSource.cpp | 16 ++++++++++++++++
+ 1 file changed, 16 insertions(+)
+
+diff --git a/media/libstagefright/CameraSource.cpp b/media/libstagefright/CameraSource.cpp
+index e49e73d..c7388af 100644
+--- a/media/libstagefright/CameraSource.cpp
++++ b/media/libstagefright/CameraSource.cpp
+@@ -170,6 +170,14 @@ static int32_t getColorFormat(const char* colorFormat) {
+         return OMX_QCOM_COLOR_FormatYVU420SemiPlanar;
+     }
+ 
++#ifdef MTK_HARDWARE
++    // MediaTek camera HALs name I420 (a Y plane, then U, then V) this way; their KitKat
++    // framework mapped it to the standard planar format, which their video encoder takes.
++    if (!strcmp(colorFormat, "yuv420i-yyuvyy-3plane")) {
++        return OMX_COLOR_FormatYUV420Planar;
++    }
++#endif
++
+     ALOGE("Uknown color format (%s), please add it to "
+          "CameraSource::getColorFormat", colorFormat);
+ 
+@@ -699,9 +707,17 @@ status_t CameraSource::initWithCameraAccess(
+     if (mVideoBufferMode == hardware::ICamera::VIDEO_BUFFER_MODE_DATA_CALLBACK_YUV) {
+         err = mCamera->setVideoBufferMode(hardware::ICamera::VIDEO_BUFFER_MODE_DATA_CALLBACK_YUV);
+         if (err != OK) {
++#ifdef MTK_HARDWARE
++            // MediaTek KitKat camera HALs refuse store_meta_data_in_buffers(false), but YUV frames
++            // are their default: KitKat never made this call, so carry on as it did.
++            ALOGW("%s: camera refused VIDEO_BUFFER_MODE_DATA_CALLBACK_YUV (err=%d); using its "
++                    "default YUV frames", __FUNCTION__, err);
++            err = OK;
++#else
+             ALOGE("%s: Setting video buffer mode to VIDEO_BUFFER_MODE_DATA_CALLBACK_YUV failed: "
+                     "%s (err=%d)", __FUNCTION__, strerror(-err), err);
+             return err;
++#endif
+         }
+     }
+ 
+-- 
+2.43.0
+

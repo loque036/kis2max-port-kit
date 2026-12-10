@@ -185,3 +185,18 @@ lib/hw/audio.primary.default.so
 
 # Kis firmware (connectivity, modem)
 etc/firmware/20140717_P09.bin
+
+# Video codec cores. The MediaTek OMX codecs (libMtkOmxVenc, libMtkOmxVdec) dlopen these at runtime,
+# so the DT_NEEDED walk in mkvendor.py does not find them; without them the video encoder crashes on
+# its first frame and the hardware decoders cannot start.
+lib/libh264dec_customize.so
+lib/libh264dec_xa.ca7.so
+lib/libh264dec_xb.ca7.so
+lib/libh264enc_sa.ca7.so
+lib/libh264enc_sb.ca7.so
+lib/libmp4dec_customize.so
+lib/libmp4dec_sa.ca7.so
+lib/libmp4dec_sb.ca7.so
+lib/libmp4enc_xa.ca7.so
+lib/libmp4enc_xb.ca7.so
+lib/libvp8dec_xa.ca7.so
