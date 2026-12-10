@@ -1,0 +1,9 @@
+LOCAL_PATH := $(call my-dir)
+
+include $(CLEAR_VARS)
+LOCAL_MODULE := gps.mt6572
+LOCAL_MODULE_RELATIVE_PATH := hw
+LOCAL_MODULE_TAGS := optional
+LOCAL_SRC_FILES := gps_shim.c
+LOCAL_SHARED_LIBRARIES := liblog libdl
+include $(BUILD_SHARED_LIBRARY)
