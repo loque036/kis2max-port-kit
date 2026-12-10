@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Video is encoded in software on the Kis II Max; 640x480 is the top camcorder profile
+         (device media_profiles.xml). Snap's 1920x1080 default does not exist here. -->
+    <string name="pref_video_quality_default" translatable="false">640x480</string>
+</resources>

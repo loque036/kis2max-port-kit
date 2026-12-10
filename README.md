@@ -2,8 +2,8 @@
 
 <!-- badges: static shields.io images; the build badge is updated after every build -->
 ![LineageOS](https://img.shields.io/badge/LineageOS-14.1_(Android_7.1.2)-167C80)
-![Build](https://img.shields.io/badge/build-passing_(build_17)-brightgreen)
-![Last good build](https://img.shields.io/badge/last_good_build-2026--12--09-brightgreen)
+![Build](https://img.shields.io/badge/build-passing_(build_19)-brightgreen)
+![Last good build](https://img.shields.io/badge/last_good_build-2026--12--10-brightgreen)
 ![SELinux](https://img.shields.io/badge/SELinux-permissive-orange)
 ![License](https://img.shields.io/badge/license-Apache_2.0-blue)
 
@@ -29,30 +29,36 @@ any built images. The only binary is the stock ZTE kernel (`kernel`), as in the
 
 | Version | Android | Boots | Notes |
 |---|---|---|---|
-| 14.1 | 7.1.2 | yes (build 14) | stock 3.4 kernel, SELinux permissive |
+| 14.1 | 7.1.2 | yes (build 19) | stock 3.4 kernel, SELinux permissive |
 | 15.1 Go | 8.1 | planned | needs a newer kernel |
 
 ### What works on LineageOS 14.1
 
-Build 14, checked over adb. Hands-on tests are pending; this table will be replaced by the results.
+From the romtest app on build 14 (222 checks, run by hand on the phone) plus the fixes and checks
+since, up to build 19. Numbers in brackets are [fixes](docs/FIXES.md).
 
-| ✅ Working | ❌ Not working | ❔ Not tested yet |
-|---|---|---|
-| **Boot** to the setup wizard, about 6 min first boot (11) | **AGPS helper** (`mtk_agpsd`): needs old OpenSSL functions | Touch, buttons, vibration |
-| **Display**: 480x800, GPU (Mali-400) | **Widevine L3**: same reason | Sound from the speaker and earpiece, mic, headphones |
-| **Audio service**: stock MediaTek HAL loads, speaker output opens (12, 13) | **No swap**: about 10 MB RAM free after boot | Bluetooth |
-| **Wi-Fi**: on, scanning finds networks | | SIM, calls, SMS, mobile data |
-| **IMEI**: restored after a data wipe | | Camera preview and photos |
-| **Camera HAL** loads, 1 camera | | GPS, FM radio, USB storage |
-| **Sensors**: 3 hardware sensors running | | Battery, charging, sleep |
-| **Thermal** readings | | |
+| Area | ✅ Working | ❌ Not working | ❔ Not tested yet |
+|---|---|---|---|
+| **System** | Boot; Mali-400 GPU; 480x800 display, rotation, brightness; CPU scaling; thermal zones; battery saver | SELinux is permissive; no hardware keystore | Doze |
+| **Memory** | zram swap, 256 MB (23) | | |
+| **Touch & keys** | Touch (2 points); vibration; notification LED; Home/Back/Menu keys with long-press and double-tap actions, Back/Menu swap (24) | | |
+| **Wi-Fi** | On/off, scan, connect, reconnect after sleep, Wi-Fi Direct | Hotspot: Wi-Fi 6 clients crash the stock kernel (patched kernel ready, not shipped yet) | |
+| **Bluetooth** | On/off, discovery, pairing, A2DP audio, AVRCP buttons | | Call audio (HFP), file transfer |
+| **Audio** | Speaker, ringtones, notifications, alarms, microphone recording (15) | No echo cancellation effect for VoIP apps | Earpiece, headphone jack and its mic/button |
+| **Camera** | Photos at full size (16); video at 640x480, about 18 fps, software encoder (19) | No autofocus lock or face detection (stock HAL) | |
+| **Location** | GPS engine starts, AGPS helper runs (18, 20) | | A satellite fix (needs to be outdoors) |
+| **Telephony** | IMEI; one SIM slot (21); modem registers for emergency use | | SIM, calls, SMS, mobile data, USSD |
+| **Storage & USB** | One internal storage volume (14); SD card; MTP, PTP, charging | | USB tethering |
+| **Power** | Charging (also while off); deep sleep, no stuck wake locks (18) | Battery current not reported (the stock driver gives mA without a sign) | Battery life over a day |
+| **Sensors** | Accelerometer, light, proximity; only real sensors declared (17) | | |
+| **Other** | FM radio app (waits for headphones as antenna) | Widevine DRM; scheduled power on/off (not in LineageOS) | FM reception |
 
 ### Planned
 
-- Swap (zram) for the 512 MB of RAM.
-- AGPS and Widevine: a compatibility library for the old OpenSSL functions.
-- SELinux enforcing.
-- Android 8.1 Go on a newer kernel.
+- **Hotspot fix**: ship the patched kernel once tested with a Wi-Fi 6 client.
+- **SELinux enforcing**.
+- **Extras**: a Back short-press action; scheduled power on/off.
+- **Android 8.1 Go** on a newer kernel.
 
 ## Layout
 

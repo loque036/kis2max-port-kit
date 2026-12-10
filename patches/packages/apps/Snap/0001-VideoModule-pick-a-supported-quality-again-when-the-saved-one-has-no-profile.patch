@@ -1,0 +1,38 @@
+From c8583003be399fd814b125b1782eec47965a68b1 Mon Sep 17 00:00:00 2001
+From: loque036 <30961953+loque036@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 07:41:29 +0100
+Subject: [PATCH] VideoModule: pick a supported quality again when the saved
+ one has no profile
+
+A video quality saved before a system update can lose its camcorder
+profile (the Kis II Max dropped 1080p and 720p, which its CPU cannot
+encode in software). CamcorderProfile.get() then threw and the camera
+crashed on every start in video mode until its data was cleared.
+
+Change-Id: I1aeb1baeb03eb9d198811fbdb92798bd57b3c4b8
+---
+ src/com/android/camera/VideoModule.java | 8 +++++++-
+ 1 file changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/src/com/android/camera/VideoModule.java b/src/com/android/camera/VideoModule.java
+index a8e990d..1525fab 100644
+--- a/src/com/android/camera/VideoModule.java
++++ b/src/com/android/camera/VideoModule.java
+@@ -990,7 +990,13 @@ public class VideoModule extends BaseModule<VideoUI> implements
+         // The preference stores values from ListPreference and is thus string type for all values.
+         // We need to convert it to int manually.
+         String videoQuality = mPreferences.getString(CameraSettings.KEY_VIDEO_QUALITY, null);
+-        if (videoQuality == null || (videoQuality.length() < 3 && !videoQuality.contains("x"))) {
++        // A saved quality whose camcorder profile is gone (say, after a system update dropped
++        // 1080p) would crash CamcorderProfile.get() below: pick a supported one again instead.
++        Integer savedQuality = videoQuality == null ? null
++                : CameraSettings.VIDEO_QUALITY_TABLE.get(videoQuality);
++        if (videoQuality == null || (videoQuality.length() < 3 && !videoQuality.contains("x"))
++                || savedQuality == null
++                || !CamcorderProfile.hasProfile(mCameraId, savedQuality)) {
+             mParameters = mCameraDevice.getParameters();
+             String defaultQuality = mActivity.getResources().getString(
+                     R.string.pref_video_quality_default);
+-- 
+2.43.0
+

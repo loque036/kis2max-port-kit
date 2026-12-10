@@ -42,3 +42,4 @@ the others from `git format-patch --cherry-pick --right-only los/cm-14.1...mtk/c
 | frameworks/base | 0002 long-press and double-tap actions for the hardware back key | ours |
 | vendor/cmsdk | 0001 the two back key settings (hidden) | ours |
 | packages/apps/CMParts | 0001 Settings > Buttons: back key actions and the "Swap back and menu buttons" switch | ours |
+| packages/apps/Snap | 0001 a saved video quality without a camcorder profile is replaced by a supported one instead of crashing the camera | ours |

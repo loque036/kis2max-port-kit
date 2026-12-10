@@ -10,6 +10,22 @@ system and data (`/data/nvram` holds the IMEI and calibration).
 
 ## LineageOS 14.1 (Android 7.1.2)
 
+### 2026-12-10, build 18 (fixes up to 24)
+
+- GPS / power (18): the phone sleeps again; no more GnssLocationProvider wake lock held from boot.
+  The same stuck system thread also kept new apps out of the launcher until it restarted and
+  lost home screen widgets on reboot; both fixed. Tested on build 18 (GPS fix itself untested
+  indoors).
+- GPS (20): the AGPS helper starts and stays up.
+- Telephony (21): one SIM slot, as the phone has; no phantom slot 2 without IMEI.
+- Display (22): translucent status bar on the home screen.
+- Memory (23): zram swap is on.
+- Buttons (24): Settings > Buttons > Back: long-press and double-tap actions, and "Swap back and
+  menu buttons". Tested with real key events: short press, long press, double tap, swap.
+- Known issues: video recording starts but hangs on stop and leaves an unplayable file (fixed in
+  build 19). After updating, the camera may need its settings reset once if it had 1080p video
+  selected (Settings > Apps > Camera > Storage > Clear data).
+
 ### 2026-12-09, build 17 (fixes up to 17)
 
 - Camera (16): photos are saved (full size, 1728x2880); reopening the camera after going home
