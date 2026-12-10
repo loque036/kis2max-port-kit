@@ -1,0 +1,132 @@
+From: loque036 <30961953+loque036@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 04:00:00 +0100
+Subject: [PATCH] PhoneWindowManager: long-press and double-tap actions for the back key
+
+Like the home and menu keys, the hardware back key can have a long-press and a double-tap action (CMSettings KEY_BACK_LONG_PRESS_ACTION / KEY_BACK_DOUBLE_TAP_ACTION). While one is set the key is held back and a plain press reaches the app as an injected back press.
+---
+diff --git a/services/core/java/com/android/server/policy/PhoneWindowManager.java b/services/core/java/com/android/server/policy/PhoneWindowManager.java
+index 6a22c50..95a4f6f 100644
+--- a/services/core/java/com/android/server/policy/PhoneWindowManager.java
++++ b/services/core/java/com/android/server/policy/PhoneWindowManager.java
+@@ -797,6 +797,13 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+     // What we do when the user double-taps on home
+     private int mDoubleTapOnHomeBehavior;
+ 
++    // What we do when the user long-presses or double-taps the hardware back key
++    private int mLongPressOnBackBehavior = KEY_ACTION_NOTHING;
++    private int mDoubleTapOnBackBehavior = KEY_ACTION_NOTHING;
++    private boolean mBackActionPressed;
++    private boolean mBackActionConsumed;
++    private boolean mBackDoubleTapPending;
++
+     // Allowed theater mode wake actions
+     private boolean mAllowTheaterModeWakeFromKey;
+     private boolean mAllowTheaterModeWakeFromPowerKey;
+@@ -1044,6 +1051,12 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+             resolver.registerContentObserver(CMSettings.System.getUriFor(
+                     CMSettings.System.KEY_HOME_DOUBLE_TAP_ACTION), false, this,
+                     UserHandle.USER_ALL);
++            resolver.registerContentObserver(CMSettings.System.getUriFor(
++                    CMSettings.System.KEY_BACK_LONG_PRESS_ACTION), false, this,
++                    UserHandle.USER_ALL);
++            resolver.registerContentObserver(CMSettings.System.getUriFor(
++                    CMSettings.System.KEY_BACK_DOUBLE_TAP_ACTION), false, this,
++                    UserHandle.USER_ALL);
+             resolver.registerContentObserver(CMSettings.System.getUriFor(
+                     CMSettings.System.KEY_MENU_ACTION), false, this,
+                     UserHandle.USER_ALL);
+@@ -1942,6 +1955,18 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+          }
+      }
+ 
++    // A single tap on the hardware back key while a double-tap action is set: once the double-tap
++    // timeout passes, hand the app the back press we held back.
++    private final Runnable mBackDoubleTapTimeoutRunnable = new Runnable() {
++        @Override
++        public void run() {
++            if (mBackDoubleTapPending) {
++                mBackDoubleTapPending = false;
++                triggerVirtualKeypress(KeyEvent.KEYCODE_BACK);
++            }
++        }
++    };
++
+     private final Runnable mHomeDoubleTapTimeoutRunnable = new Runnable() {
+         @Override
+         public void run() {
+@@ -2293,6 +2318,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+         if (mDevForceNavbar == 1) {
+             activeHardwareKeys = 0;
+         }
++        final boolean hasBack = (activeHardwareKeys & KEY_MASK_BACK) != 0;
+         final boolean hasMenu = (activeHardwareKeys & KEY_MASK_MENU) != 0;
+         final boolean hasAssist = (activeHardwareKeys & KEY_MASK_ASSIST) != 0;
+         final boolean hasAppSwitch = (activeHardwareKeys & KEY_MASK_APP_SWITCH) != 0;
+@@ -2337,6 +2363,17 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+                 CMSettings.System.KEY_HOME_DOUBLE_TAP_ACTION,
+                 mDoubleTapOnHomeBehavior, UserHandle.USER_CURRENT);
+ 
++        mLongPressOnBackBehavior = KEY_ACTION_NOTHING;
++        mDoubleTapOnBackBehavior = KEY_ACTION_NOTHING;
++        if (hasBack) {
++            mLongPressOnBackBehavior = CMSettings.System.getIntForUser(resolver,
++                    CMSettings.System.KEY_BACK_LONG_PRESS_ACTION,
++                    KEY_ACTION_NOTHING, UserHandle.USER_CURRENT);
++            mDoubleTapOnBackBehavior = CMSettings.System.getIntForUser(resolver,
++                    CMSettings.System.KEY_BACK_DOUBLE_TAP_ACTION,
++                    KEY_ACTION_NOTHING, UserHandle.USER_CURRENT);
++        }
++
+         if (hasMenu) {
+             mPressOnMenuBehavior = CMSettings.System.getIntForUser(resolver,
+                     CMSettings.System.KEY_MENU_ACTION,
+@@ -3713,6 +3750,49 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+             mPendingCapsLockToggle = false;
+         }
+ 
++        // Long-press and double-tap actions for the hardware back key. While one is set, the key is
++        // held back from the app; a plain press is handed over afterwards as an injected back
++        // press, which comes from the virtual keyboard and so goes straight through here.
++        if (keyCode == KeyEvent.KEYCODE_BACK && !virtualKey && !keyguardOn
++                && (mLongPressOnBackBehavior != KEY_ACTION_NOTHING
++                        || mDoubleTapOnBackBehavior != KEY_ACTION_NOTHING)) {
++            if (down) {
++                if (repeatCount == 0) {
++                    mBackActionPressed = true;
++                    mBackActionConsumed = false;
++                    if (mBackDoubleTapPending) {
++                        mBackDoubleTapPending = false;
++                        mHandler.removeCallbacks(mBackDoubleTapTimeoutRunnable);
++                        mBackActionConsumed = true;
++                        performKeyAction(mDoubleTapOnBackBehavior, event);
++                    }
++                } else if (longPress && !mBackActionConsumed
++                        && mLongPressOnBackBehavior != KEY_ACTION_NOTHING) {
++                    mBackActionConsumed = true;
++                    performHapticFeedbackLw(null, HapticFeedbackConstants.LONG_PRESS, false);
++                    performKeyAction(mLongPressOnBackBehavior, event);
++                }
++                return -1;
++            }
++            if (!mBackActionPressed) {
++                // The down went to the app before an action was set: let it have the up too.
++                return 0;
++            }
++            final boolean consumed = mBackActionConsumed || canceled;
++            mBackActionPressed = false;
++            mBackActionConsumed = false;
++            if (!consumed) {
++                if (mDoubleTapOnBackBehavior != KEY_ACTION_NOTHING) {
++                    mBackDoubleTapPending = true;
++                    mHandler.postDelayed(mBackDoubleTapTimeoutRunnable,
++                            ViewConfiguration.getDoubleTapTimeout());
++                } else {
++                    triggerVirtualKeypress(KeyEvent.KEYCODE_BACK);
++                }
++            }
++            return -1;
++        }
++
+         if (keyCode == KeyEvent.KEYCODE_BACK && !down) {
+             mHandler.removeCallbacks(mBackLongPress);
+         }

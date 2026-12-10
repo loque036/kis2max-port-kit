@@ -17,7 +17,7 @@ LineageOS, missing years of security fixes, and mixing them with current Lineage
 | frameworks/av | 0001 (squashed: MTK audio stubs, camera parameters, OMXCodec, color formats, dpframework headers) | fork diff vs LineageOS |
 | frameworks/av | 0002 audioserver gets the nvram and system groups, so the stock audio HAL can read its calibration in /data/nvram | ours |
 | frameworks/av | 0003 cameraserver gets the media/system groups and preloads libmtkjpeg, so the stock JPEG encoder does not bind to the platform libjpeg | ours |
-| frameworks/av | 0004 CameraSource maps the MediaTek I420 video frame format (`yuv420i-yyuvyy-3plane`), so recording a video no longer aborts mediaserver | ours |
+| frameworks/av | 0004 CameraSource maps the MediaTek I420 video frame format (`yuv420i-yyuvyy-3plane`) and accepts the camera refusing an explicit YUV buffer mode, so video recording works | ours |
 | frameworks/native | 0001 MediaTek: Fix Graphics | commit 9e109b3a |
 | frameworks/opt/telephony | 0001-0004 (fake ICCID, 2G/3G switch, carrier name, USSD) | commits |
 | system/core | 0001-0009 (battery voltage, MTK mkbootimg, permissive init, MTK serial, old-kernel fixes, log noise) | commits |
@@ -33,3 +33,12 @@ local manifest.
 
 Squashed patches come from `https://github.com/LineageOS/<repo>/compare/cm-14.1...TestMT6572:<repo>:cm-14.1.diff`;
 the others from `git format-patch --cherry-pick --right-only los/cm-14.1...mtk/cm-14.1`.
+
+## Features
+
+| Project | Patch | From |
+|---|---|---|
+| frameworks/native | 0002 optional Back/Menu swap for the phone's own keys (`persist.sys.keys.swap_back_menu`) | ours |
+| frameworks/base | 0002 long-press and double-tap actions for the hardware back key | ours |
+| vendor/cmsdk | 0001 the two back key settings (hidden) | ours |
+| packages/apps/CMParts | 0001 Settings > Buttons: back key actions and the "Swap back and menu buttons" switch | ours |

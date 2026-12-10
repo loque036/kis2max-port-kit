@@ -1,0 +1,138 @@
+From: loque036 <30961953+loque036@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 04:00:00 +0100
+Subject: [PATCH] Buttons: back key actions and the Back/Menu swap
+
+Long-press and double-tap actions for the back key, and a switch that swaps the back and menu keys (persist.sys.keys.swap_back_menu, read by inputflinger).
+---
+diff --git a/res/xml/button_settings.xml b/res/xml/button_settings.xml
+index 9b71607..b587976 100644
+--- a/res/xml/button_settings.xml
++++ b/res/xml/button_settings.xml
+@@ -152,6 +152,28 @@
+             android:title="@string/button_wake_title"
+             android:defaultValue="false" />
+ 
++        <ListPreference
++            android:key="hardware_keys_back_long_press"
++            android:dialogTitle="@string/hardware_keys_long_press_title"
++            android:title="@string/hardware_keys_long_press_title"
++            android:entries="@array/hardware_keys_action_entries"
++            android:entryValues="@array/hardware_keys_action_values"
++            android:persistent="false" />
++
++        <ListPreference
++            android:key="hardware_keys_back_double_tap"
++            android:dialogTitle="@string/hardware_keys_double_tap_title"
++            android:title="@string/hardware_keys_double_tap_title"
++            android:entries="@array/hardware_keys_action_entries"
++            android:entryValues="@array/hardware_keys_action_values"
++            android:persistent="false" />
++
++        <SwitchPreference
++            android:key="swap_back_menu"
++            android:title="@string/swap_back_menu_title"
++            android:summary="@string/swap_back_menu_summary"
++            android:persistent="false" />
++
+     </PreferenceCategory>
+ 
+     <PreferenceCategory
+diff --git a/res/values/strings.xml b/res/values/strings.xml
+index dc0ceb0..10d4b51 100644
+--- a/res/values/strings.xml
++++ b/res/values/strings.xml
+@@ -668,4 +668,8 @@
+     <string name="touchscreen_gesture_action_next_track">Skip to the next music track</string>
+     <string name="touchscreen_gesture_action_volume_down">Lower media volume</string>
+     <string name="touchscreen_gesture_action_volume_up">Raise media volume</string>
++
++    <!-- Hardware keys: swap the back and menu keys -->
++    <string name="swap_back_menu_title">Swap back and menu buttons</string>
++    <string name="swap_back_menu_summary">Use the back button as menu and the menu button as back</string>
+ </resources>
+diff --git a/src/org/cyanogenmod/cmparts/input/ButtonSettings.java b/src/org/cyanogenmod/cmparts/input/ButtonSettings.java
+index 781fae1..9295e38 100644
+--- a/src/org/cyanogenmod/cmparts/input/ButtonSettings.java
++++ b/src/org/cyanogenmod/cmparts/input/ButtonSettings.java
+@@ -26,6 +26,7 @@ import android.content.res.Resources;
+ import android.os.Bundle;
+ import android.os.Handler;
+ import android.os.RemoteException;
++import android.os.SystemProperties;
+ import android.provider.Settings;
+ import android.support.v14.preference.SwitchPreference;
+ import android.support.v7.preference.ListPreference;
+@@ -59,6 +60,11 @@ public class ButtonSettings extends SettingsPreferenceFragment implements
+     private static final String KEY_BUTTON_BACKLIGHT = "button_backlight";
+     private static final String KEY_HOME_LONG_PRESS = "hardware_keys_home_long_press";
+     private static final String KEY_HOME_DOUBLE_TAP = "hardware_keys_home_double_tap";
++    private static final String KEY_BACK_LONG_PRESS = "hardware_keys_back_long_press";
++    private static final String KEY_BACK_DOUBLE_TAP = "hardware_keys_back_double_tap";
++    private static final String KEY_SWAP_BACK_MENU = "swap_back_menu";
++    // Read by inputflinger for the phone's own keys (frameworks/native InputReader).
++    private static final String PROP_SWAP_BACK_MENU = "persist.sys.keys.swap_back_menu";
+     private static final String KEY_MENU_PRESS = "hardware_keys_menu_press";
+     private static final String KEY_MENU_LONG_PRESS = "hardware_keys_menu_long_press";
+     private static final String KEY_ASSIST_PRESS = "hardware_keys_assist_press";
+@@ -133,6 +139,9 @@ public class ButtonSettings extends SettingsPreferenceFragment implements
+ 
+     private ListPreference mHomeLongPressAction;
+     private ListPreference mHomeDoubleTapAction;
++    private ListPreference mBackLongPressAction;
++    private ListPreference mBackDoubleTapAction;
++    private SwitchPreference mSwapBackMenu;
+     private ListPreference mMenuPressAction;
+     private ListPreference mMenuLongPressAction;
+     private ListPreference mAssistPressAction;
+@@ -319,8 +328,24 @@ public class ButtonSettings extends SettingsPreferenceFragment implements
+         if (hasBackKey) {
+             if (!showBackWake) {
+                 backCategory.removePreference(findPreference(CMSettings.System.BACK_WAKE_SCREEN));
+-                prefScreen.removePreference(backCategory);
+             }
++
++            Action backLongPressAction = Action.fromSettings(resolver,
++                    CMSettings.System.KEY_BACK_LONG_PRESS_ACTION, Action.NOTHING);
++            mBackLongPressAction = initList(KEY_BACK_LONG_PRESS, backLongPressAction);
++            Action backDoubleTapAction = Action.fromSettings(resolver,
++                    CMSettings.System.KEY_BACK_DOUBLE_TAP_ACTION, Action.NOTHING);
++            mBackDoubleTapAction = initList(KEY_BACK_DOUBLE_TAP, backDoubleTapAction);
++
++            mSwapBackMenu = (SwitchPreference) findPreference(KEY_SWAP_BACK_MENU);
++            if (hasMenuKey) {
++                mSwapBackMenu.setChecked(SystemProperties.getBoolean(PROP_SWAP_BACK_MENU, false));
++            } else {
++                backCategory.removePreference(mSwapBackMenu);
++                mSwapBackMenu = null;
++            }
++
++            hasAnyBindableKey = true;
+         } else {
+             prefScreen.removePreference(backCategory);
+         }
+@@ -597,6 +622,14 @@ public class ButtonSettings extends SettingsPreferenceFragment implements
+             handleListChange((ListPreference) preference, newValue,
+                     CMSettings.System.KEY_HOME_DOUBLE_TAP_ACTION);
+             return true;
++        } else if (preference == mBackLongPressAction) {
++            handleListChange(mBackLongPressAction, newValue,
++                    CMSettings.System.KEY_BACK_LONG_PRESS_ACTION);
++            return true;
++        } else if (preference == mBackDoubleTapAction) {
++            handleListChange(mBackDoubleTapAction, newValue,
++                    CMSettings.System.KEY_BACK_DOUBLE_TAP_ACTION);
++            return true;
+         } else if (preference == mMenuPressAction) {
+             handleListChange(mMenuPressAction, newValue,
+                     CMSettings.System.KEY_MENU_ACTION);
+@@ -731,6 +764,10 @@ public class ButtonSettings extends SettingsPreferenceFragment implements
+ 
+     @Override
+     public boolean onPreferenceTreeClick(Preference preference) {
++        if (preference == mSwapBackMenu) {
++            SystemProperties.set(PROP_SWAP_BACK_MENU, mSwapBackMenu.isChecked() ? "1" : "0");
++            return true;
++        }
+         if (preference == mSwapVolumeButtons) {
+             int value;
+ 

@@ -1,0 +1,55 @@
+From: loque036 <30961953+loque036@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 04:00:00 +0100
+Subject: [PATCH] inputflinger: optional Back/Menu swap for the phone's own keys
+
+persist.sys.keys.swap_back_menu=1 swaps KEYCODE_BACK and KEYCODE_MENU for internal keyboards and touchscreen virtual keys, for phones whose hardware keys are in the other order (ZTE offered this on the Kis II Max). External keyboards are not affected.
+---
+diff --git a/services/inputflinger/InputReader.cpp b/services/inputflinger/InputReader.cpp
+index 7f8457e..0ded33e 100644
+--- a/services/inputflinger/InputReader.cpp
++++ b/services/inputflinger/InputReader.cpp
+@@ -45,6 +45,7 @@
+ #include "InputReader.h"
+ 
+ #include <cutils/log.h>
++#include <cutils/properties.h>
+ #include <input/Keyboard.h>
+ #include <input/VirtualKeyMap.h>
+ 
+@@ -156,6 +157,19 @@ static const int32_t keyCodeRotationMap[][4] = {
+ static const size_t keyCodeRotationMapSize =
+         sizeof(keyCodeRotationMap) / sizeof(keyCodeRotationMap[0]);
+ 
++// Optional Back/Menu swap for a phone's own keys, for devices whose hardware keys sit in a
++// different order than the user wants (persist.sys.keys.swap_back_menu=1). External keyboards are
++// never swapped.
++static int32_t swapBackMenuKey(InputDevice* device, int32_t keyCode) {
++    if (keyCode != AKEYCODE_BACK && keyCode != AKEYCODE_MENU) {
++        return keyCode;
++    }
++    if (device->isExternal() || !property_get_bool("persist.sys.keys.swap_back_menu", false)) {
++        return keyCode;
++    }
++    return keyCode == AKEYCODE_BACK ? AKEYCODE_MENU : AKEYCODE_BACK;
++}
++
+ static int32_t rotateKeyCode(int32_t keyCode, int32_t orientation, int32_t rotationMapOffset) {
+     return rotateValueUsingRotationMap(keyCode, orientation,
+             keyCodeRotationMap, keyCodeRotationMapSize, rotationMapOffset);
+@@ -2282,6 +2296,7 @@ void KeyboardInputMapper::processKey(nsecs_t when, bool down, int32_t scanCode,
+             keyCode = mKeyDowns.itemAt(keyDownIndex).keyCode;
+         } else {
+             // key down
++            keyCode = swapBackMenuKey(getDevice(), keyCode);
+             if ((policyFlags & POLICY_FLAG_VIRTUAL)
+                     && mContext->shouldDropVirtualKey(when,
+                             getDevice(), keyCode, scanCode)) {
+@@ -4450,7 +4465,7 @@ bool TouchInputMapper::consumeRawTouches(nsecs_t when, uint32_t policyFlags) {
+                 if (virtualKey) {
+                     mCurrentVirtualKey.down = true;
+                     mCurrentVirtualKey.downTime = when;
+-                    mCurrentVirtualKey.keyCode = virtualKey->keyCode;
++                    mCurrentVirtualKey.keyCode = swapBackMenuKey(getDevice(), virtualKey->keyCode);
+                     mCurrentVirtualKey.scanCode = virtualKey->scanCode;
+                     mCurrentVirtualKey.ignored = mContext->shouldDropVirtualKey(
+                             when, getDevice(), virtualKey->keyCode, virtualKey->scanCode);

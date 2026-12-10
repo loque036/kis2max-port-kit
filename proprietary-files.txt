@@ -200,3 +200,9 @@ lib/libmp4dec_sb.ca7.so
 lib/libmp4enc_xa.ca7.so
 lib/libmp4enc_xb.ca7.so
 lib/libvp8dec_xa.ca7.so
+
+# KitKat OpenSSL (1.0.1) for mtk_agpsd only. libssladp needs OpenSSL calls that Nougat's BoringSSL
+# dropped (PKCS7_free and others). These go to their own folder; the agpsd service puts it on its
+# LD_LIBRARY_PATH, and every other process keeps Nougat's libcrypto/libssl.
+lib/libcrypto.so:lib/kk-openssl/libcrypto.so
+lib/libssl.so:lib/kk-openssl/libssl.so

@@ -44,6 +44,8 @@ on fs
 	
 service agpsd /system/bin/mtk_agpsd
     class main
+    # KitKat OpenSSL for libssladp (see proprietary-files.txt)
+    setenv LD_LIBRARY_PATH /system/lib/kk-openssl
     socket agpsd stream 660 gps system
     socket agpsd2 stream 660 gps system
     socket agpsd3 stream 660 gps system
