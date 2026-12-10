@@ -14,3 +14,7 @@
 /devices/platform/mtk-msdc.1/mmc_host*	auto	auto	defaults        voldmanaged=sdcard1:auto,noemulatedsd
 /devices/platform/mt_usb* auto auto defaults voldmanaged=usb:auto
 
+
+# zram swap: init sizes, formats and enables it (swapon_all in init.mt6572.rc). The stock kernel
+# uses its own 384 MB once any size is written.
+/dev/block/zram0    none            swap    defaults							zramsize=268435456

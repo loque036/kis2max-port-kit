@@ -1,0 +1,29 @@
+# Domains for MediaTek's KitKat daemons (prebuilt blobs).
+#
+# Init must not run a service in its own domain under enforcing, so each daemon gets one. They are
+# permissive for now: they are closed blobs with wide hardware access, and their denials keep
+# being logged so the rules can be tightened later. Everything Android itself runs (system_server,
+# surfaceflinger, the media servers, netd, rild, apps) stays enforced.
+
+define(`mtk_daemon', `
+type $1, domain;
+type $1_exec, exec_type, file_type;
+init_daemon_domain($1)
+permissive $1;
+')
+
+mtk_daemon(ccci_mdinit)      # modem boot (also md_ctrl)
+mtk_daemon(ccci_fsd)         # modem file system server (NVRAM for the modem)
+mtk_daemon(gsm0710muxd)      # AT channel multiplexer for rild
+mtk_daemon(nvram_daemon)     # restores calibration files from NVRAM
+mtk_daemon(nvram_agent)      # NvRAMAgent binder service
+mtk_daemon(drvbd)
+mtk_daemon(wmt_loader)       # loads the connectivity chip firmware
+mtk_daemon(wmt_launcher)     # 6620_launcher, the connectivity chip manager
+mtk_daemon(mnld)             # GPS engine
+mtk_daemon(agpsd)            # GPS assistance
+mtk_daemon(bgw)
+mtk_daemon(thermal_manager)
+
+# NvRAMAgent registers a binder service
+type nvram_agent_service, service_manager_type;
