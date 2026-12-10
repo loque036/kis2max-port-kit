@@ -57,8 +57,8 @@ since, up to build 25. Numbers in brackets are [fixes](docs/FIXES.md).
 
 - **SELinux enforcing**: one supervised enforcing boot, then drop `system/core` 0003.
 - **Hotspot fix**: ship the patched kernel once tested with a Wi-Fi 6 client.
-- **Kernel from source** ([kernel-source](kernel-source/)): boot test, the other three panels,
-  the cameras; then **Android 8.1 Go**.
+- **Kernel from source** ([kernel-source](kernel-source/)): boot test (cameras now included), the
+  other three panels; then **Android 8.1 Go**.
 - **Extras**: a Back short-press action; scheduled power on/off.
 
 ## Layout

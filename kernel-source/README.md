@@ -12,6 +12,13 @@ kernel built from source, needed for Android 8.1 Go.
   - pin setup from the phone's live GPIO table; hand-made DCT headers (`MTK_DRVGEN_SUPPORT=no`);
   - FT5206 touch on I2C 1 with the Back/Home/Menu key zones, VGP1 power;
   - STK3x1x light/proximity on EINT 4 with the stock levels; KXTJ2-1009 accelerometer, direction 3.
+- **Patch:** `0002-v815w-the-six-stock-camera-sensors.patch` (apply after 0001) adds the six camera
+  sensors the stock kernel has (GC2145 MIPI, GC0329, GC2035 MIPI, AT2250, OV2685 MIPI, SP0A19) and
+  ZTE's camera power code. Both come from the ZTE MT6572 project `ztenj72_we_72_kk` in
+  [cerg2010cerg2010/android_kernel_highscreen_ZeraF](https://github.com/cerg2010cerg2010/android_kernel_highscreen_ZeraF)
+  (GPL, commit `e2d9fbd`). The stock camera HAL picks a driver by its place in the kernel's sensor
+  list, so the list keeps the stock IDs, names and order. Pins match the stock kernel: 87/88 main,
+  89/90 front, GPIO58 camera LDO enable.
 - **Build:** `kbuild.sh v815w` inside the `rom-build:kis2max` container, tree mounted at `/k`.
 
 | Part | State |
@@ -19,4 +26,4 @@ kernel built from source, needed for Android 8.1 Go.
 | Builds | yes |
 | Boots | not tested yet |
 | Other panels (ILI9806E AZET, HX8379A TXD/JT) | not added |
-| Cameras (GC2035, GC2145, OV2685, AT2250, SP0A19, GC0329) | not added; sources exist in public MediaTek trees |
+| Cameras (GC2145, GC0329, GC2035, AT2250, OV2685, SP0A19) | added, builds; sensor list identical to stock; not tested |
