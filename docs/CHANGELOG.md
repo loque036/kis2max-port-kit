@@ -10,6 +10,13 @@ system and data (`/data/nvram` holds the IMEI and calibration).
 
 ## LineageOS 14.1 (Android 7.1.2)
 
+### 2026-12-10, build 20 (fixes up to 24)
+
+- Memory (23): zram swap is on again (384 MB). Tested on build 20.
+- Camera (19): the camera app no longer crashes when its saved video quality has no profile
+  any more (phones updated from older builds); Snap patch 0001. Not tested on the phone.
+- Known issues: the camera app still records 176x144 by default (fixed in build 21).
+
 ### 2026-12-10, build 19 (fixes up to 24)
 
 - Video (19): recording works and the files play: 640x480 at about 18 fps through the
