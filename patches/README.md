@@ -20,15 +20,16 @@ LineageOS, missing years of security fixes, and mixing them with current Lineage
 | frameworks/av | 0004 CameraSource maps the MediaTek I420 video frame format (`yuv420i-yyuvyy-3plane`) and accepts the camera refusing an explicit YUV buffer mode, so video recording works | ours |
 | frameworks/native | 0001 MediaTek: Fix Graphics | commit 9e109b3a |
 | frameworks/opt/telephony | 0001-0004 (fake ICCID, 2G/3G switch, carrier name, USSD) | commits |
-| system/core | 0001-0009 (battery voltage, MTK mkbootimg, permissive init, MTK serial, old-kernel fixes, log noise) | commits |
+| system/core | 0001-0002, 0004-0009 (battery voltage, MTK mkbootimg, permissive init, MTK serial, old-kernel fixes, log noise) | commits |
 | external/wpa_supplicant_8, packages/apps/Dialer, packages/services/Telephony, system/netd | 0001 (squashed) | fork diff vs LineageOS |
 | system/bt | 0001 skip the BLE offload features query (their "Fix bluetooth", a79814bf, redone on LineageOS) | |
 
 Not carried: vendor/codeaurora/telephony's one change, which only strips LineageOS's IMS phone-id
 lookup from QtiImsExtUtils (an older-API workaround; the Kis has no IMS).
 
-system/core 0003 keeps only the init.cpp half (always permissive); LineageOS already has the
-service.cpp half as fb9270766. system/sepolicy is still their fork (0 commits behind), in the
+system/core 0003 (init always permissive, whatever the kernel command line says) was dropped
+for build 23: the command line decides again. LineageOS keeps starting services that have no
+domain while permissive (fb9270766). system/sepolicy is still their fork (0 commits behind), in the
 local manifest.
 
 Squashed patches come from `https://github.com/LineageOS/<repo>/compare/cm-14.1...TestMT6572:<repo>:cm-14.1.diff`;
@@ -43,3 +44,4 @@ the others from `git format-patch --cherry-pick --right-only los/cm-14.1...mtk/c
 | vendor/cmsdk | 0001 the two back key settings (hidden) | ours |
 | packages/apps/CMParts | 0001 Settings > Buttons: back key actions and the "Swap back and menu buttons" switch | ours |
 | packages/apps/Snap | 0001 a saved video quality without a camcorder profile is replaced by a supported one instead of crashing the camera | ours |
+| system/core | 0010 battery current from the MediaTek charge current and fuel gauge estimate, with Android's sign | ours |
