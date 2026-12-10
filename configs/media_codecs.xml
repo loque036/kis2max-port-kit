@@ -114,28 +114,11 @@ Only the three quirks included above are recognized at this point:
         </MediaCodec>
     </Decoders>
 
+    <!-- MediaTek's KitKat video encoder (libMtkOmxVenc) only takes output buffers it registered
+         with its own M4U table; Nougat's media.codec shares buffers across processes, so it
+         crashes on the first frame. Video recording uses the platform's software encoders
+         (media_codecs_google_video.xml) instead. -->
     <Encoders>
-        <MediaCodec name="OMX.MTK.VIDEO.ENCODER.MPEG4" type="video/mp4v-es" >
-            <Limit name="size" min="16x16" max="1920x1088" />
-            <Limit name="alignment" value="16x16" />
-            <Limit name="block-size" value="16x16" />
-            <Quirk name="requires-allocate-on-input-ports" />
-            <Quirk name="requires-allocate-on-output-ports" />
-        </MediaCodec>
-        <MediaCodec name="OMX.MTK.VIDEO.ENCODER.H263" type="video/3gpp" >
-            <Limit name="size" min="16x16" max="1920x1088" />
-            <Limit name="alignment" value="16x16" />
-            <Limit name="block-size" value="16x16" />
-             <Quirk name="requires-allocate-on-input-ports" />
-            <Quirk name="requires-allocate-on-output-ports" />
-        </MediaCodec>
-        <MediaCodec name="OMX.MTK.VIDEO.ENCODER.AVC" type="video/avc" >
-            <Limit name="size" min="128x96" max="1920x1080" />
-            <Limit name="alignment" value="16x16" />
-            <Limit name="block-size" value="16x16" />
-            <Quirk name="requires-allocate-on-input-ports" />
-            <Quirk name="requires-allocate-on-output-ports" />
-        </MediaCodec>
     </Encoders>
 
     <Include href="media_codecs_google_video.xml" />

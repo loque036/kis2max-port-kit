@@ -90,12 +90,13 @@
                    sampleRate="8000"
                    channels="1" />
         </EncoderProfile>
-        <!-- MT6572's video encoder goes up to 720p at 30 fps: no 1080p profiles. -->
+        <!-- Video is encoded in software (see media_codecs.xml); the two A7 cores manage about
+             18 fps at 640x480, so that is the top profile. -->
         <EncoderProfile quality="high" fileFormat="mp4" duration="30">
             <Video codec="h264"
-                   bitRate="12000000"
-                   width="1280"
-                   height="720"
+                   bitRate="3000000"
+                   width="640"
+                   height="480"
                    frameRate="30" />
             <Audio codec="aac"
                    bitRate="96000"
@@ -119,17 +120,6 @@
                    bitRate="6000000"
                    width="640"
                    height="480"
-                   frameRate="30" />
-            <Audio codec="aac"
-                   bitRate="96000"
-                   sampleRate="48000"
-                   channels="1" />
-        </EncoderProfile>
-        <EncoderProfile quality="720p" fileFormat="mp4" duration="30">
-            <Video codec="h264"
-                   bitRate="12000000"
-                   width="1280"
-                   height="720"
                    frameRate="30" />
             <Audio codec="aac"
                    bitRate="96000"
@@ -299,9 +289,9 @@
          or query the capabilities of the codec at all if it is disabled
     -->
     <VideoEncoderCap name="h264" enabled="true"
-        minBitRate="64000" maxBitRate="12000000"
-        minFrameWidth="176" maxFrameWidth="1280"
-        minFrameHeight="144" maxFrameHeight="720"
+        minBitRate="64000" maxBitRate="6000000"
+        minFrameWidth="176" maxFrameWidth="640"
+        minFrameHeight="144" maxFrameHeight="480"
         minFrameRate="15" maxFrameRate="30" />
 
     <VideoEncoderCap name="h263" enabled="true"
@@ -311,9 +301,9 @@
         minFrameRate="15" maxFrameRate="30" />
 
     <VideoEncoderCap name="m4v" enabled="true"
-        minBitRate="64000" maxBitRate="12000000"
-        minFrameWidth="176" maxFrameWidth="1280"
-        minFrameHeight="144" maxFrameHeight="720"
+        minBitRate="64000" maxBitRate="6000000"
+        minFrameWidth="176" maxFrameWidth="640"
+        minFrameHeight="144" maxFrameHeight="480"
         minFrameRate="15" maxFrameRate="30" />
 
     <AudioEncoderCap name="aac" enabled="true"
