@@ -155,10 +155,11 @@ PRODUCT_PROPERTY_OVERRIDES := \
 	persist.service.debuggable=1 \
 	persist.mtk.wcn.combo.chipid=-1
 
-# 512 MB RAM
+# 512 MB RAM. Up to 12 apps stay in the background: with 8, Android closed apps while zram
+# (384 MB) held only about 50 MB, and the kernel's low-memory killer was never needed.
 PRODUCT_PROPERTY_OVERRIDES += \
     ro.config.low_ram=true \
-    ro.sys.fw.bg_apps_limit=8
+    ro.sys.fw.bg_apps_limit=12
 
 # Low-RAM builds turn off "high-end graphics", which keeps the status and navigation bars opaque
 # everywhere (ZTE's KitKat had the same). This keeps the low-RAM memory settings but brings back

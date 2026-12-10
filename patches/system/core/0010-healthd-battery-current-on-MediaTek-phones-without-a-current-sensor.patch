@@ -1,24 +1,22 @@
-From 032b8d30bac00b251eca95379eda965719cb0a02 Mon Sep 17 00:00:00 2001
+From cd2765ea10442ad07818209cbd581fd2d1e26606 Mon Sep 17 00:00:00 2001
 From: loque036 <30961953+loque036@users.noreply.github.com>
-Date: Thu, 10 Dec 2026 14:57:03 +0100
+Date: Thu, 10 Dec 2026 16:10:15 +0100
 Subject: [PATCH] healthd: battery current on MediaTek phones without a current
  sensor
 
 The MT6572 battery driver reports the charge current (mA) in BatteryAverageCurrent and the
-fuel gauge drain estimate (0.1 mA) in FG_Battery_CurrentConsumption, with no current_now.
-Report microamps with Android sign convention: positive while charging, negative while
-discharging, 0 when full.
-
-Change-Id: Idb832ef14699d94a20551739b52dd01a58f22bd0
+fuel gauge drain estimate (0.1 mA, signed but printed unsigned) in
+FG_Battery_CurrentConsumption, with no current_now. Report microamps with Android sign
+convention: the charge current while plugged in, the negative drain estimate on battery.
 ---
- healthd/BatteryMonitor.cpp | 45 ++++++++++++++++++++++++++++++++++++++
- 1 file changed, 45 insertions(+)
+ healthd/BatteryMonitor.cpp | 46 ++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 46 insertions(+)
 
 diff --git a/healthd/BatteryMonitor.cpp b/healthd/BatteryMonitor.cpp
-index 947e83e..06f1604 100644
+index 947e83e..28cf9c7 100644
 --- a/healthd/BatteryMonitor.cpp
 +++ b/healthd/BatteryMonitor.cpp
-@@ -59,6 +59,33 @@ static int mapSysfsString(const char* str,
+@@ -59,6 +59,34 @@ static int mapSysfsString(const char* str,
      return -1;
  }
  
@@ -30,29 +28,30 @@ index 947e83e..06f1604 100644
 +#define MTK_CHARGE_CURRENT_PATH "/sys/class/power_supply/battery/BatteryAverageCurrent"
 +#define MTK_FG_CONSUMPTION_PATH "/sys/devices/platform/battery/FG_Battery_CurrentConsumption"
 +
++// The driver prints signed values as unsigned (-2000 shows as 4294965296).
 +static int mtkReadInt(const char* path) {
-+    int v = 0;
++    long long v = 0;
 +    FILE* f = fopen(path, "r");
 +    if (f) {
-+        if (fscanf(f, "%d", &v) != 1) v = 0;
++        if (fscanf(f, "%lld", &v) != 1) v = 0;
 +        fclose(f);
 +    }
-+    return v;
++    return (int)(int32_t)(uint32_t)v;
 +}
 +
 +static int mtkCurrentNowUa(int status) {
-+    if (status == BATTERY_STATUS_CHARGING)
++    // Plugged in (charging or topping off at full): the measured charge current.
++    if (status == BATTERY_STATUS_CHARGING || status == BATTERY_STATUS_FULL)
 +        return mtkReadInt(MTK_CHARGE_CURRENT_PATH) * 1000;
-+    if (status == BATTERY_STATUS_FULL)
-+        return 0;
-+    return -abs(mtkReadInt(MTK_FG_CONSUMPTION_PATH)) * 100;
++    // On battery: the fuel gauge drain estimate, positive in 0.1 mA, reported negative.
++    return -mtkReadInt(MTK_FG_CONSUMPTION_PATH) * 100;
 +}
 +#endif
 +
  static void initBatteryProperties(BatteryProperties* props) {
      props->chargerAcOnline = false;
      props->chargerUsbOnline = false;
-@@ -266,6 +293,11 @@ bool BatteryMonitor::update(void) {
+@@ -266,6 +294,11 @@ bool BatteryMonitor::update(void) {
      if (readFromFile(mHealthdConfig->batteryStatusPath, buf, SIZE) > 0)
          props.batteryStatus = getBatteryStatus(buf);
  
@@ -64,7 +63,7 @@ index 947e83e..06f1604 100644
      if (readFromFile(mHealthdConfig->batteryHealthPath, buf, SIZE) > 0)
          props.batteryHealth = getBatteryHealth(buf);
  
-@@ -489,8 +521,12 @@ status_t BatteryMonitor::getProperty(int id, struct BatteryProperty *val) {
+@@ -489,8 +522,12 @@ status_t BatteryMonitor::getProperty(int id, struct BatteryProperty *val) {
  
      case BATTERY_PROP_CURRENT_NOW:
          if (!mHealthdConfig->batteryCurrentNowPath.isEmpty()) {
@@ -77,7 +76,7 @@ index 947e83e..06f1604 100644
              ret = NO_ERROR;
          } else {
              ret = NAME_NOT_FOUND;
-@@ -614,7 +650,11 @@ void BatteryMonitor::dumpState(int fd) {
+@@ -614,7 +651,11 @@ void BatteryMonitor::dumpState(int fd) {
      write(fd, vs, strlen(vs));
  
      if (!mHealthdConfig->batteryCurrentNowPath.isEmpty()) {
@@ -89,7 +88,7 @@ index 947e83e..06f1604 100644
          snprintf(vs, sizeof(vs), "current now: %d\n", v);
          write(fd, vs, strlen(vs));
      }
-@@ -771,6 +811,11 @@ void BatteryMonitor::init(struct healthd_config *hc) {
+@@ -771,6 +812,11 @@ void BatteryMonitor::init(struct healthd_config *hc) {
                      if (access(path, R_OK) == 0)
                          mHealthdConfig->batteryCurrentNowPath = path;
                  }
