@@ -77,24 +77,24 @@ service BGW /system/xbin/BGW
 # mount different fs end
 
 on post-fs
-    exec /system/bin/mknod /dev/wmtWifi c 153 0
+    exec u:r:mtk_mknod:s0 root root -- /system/bin/mknod /dev/wmtWifi c 153 0
     chmod 0660 /dev/wmtWifi
     chown system system /dev/wmtWifi
 
-    exec /system/bin/mknod /dev/Vcodec c 160 0
+    exec u:r:mtk_mknod:s0 root root -- /system/bin/mknod /dev/Vcodec c 160 0
     chmod 0660 /dev/Vcodec
     chown system media /dev/Vcodec
 
     # drvbd (MediaTek "driver base" check daemon, below) reads these. As in the stock KitKat init.rc.
-    exec /system/bin/mknod /dev/devmap c 196 0
+    exec u:r:mtk_mknod:s0 root root -- /system/bin/mknod /dev/devmap c 196 0
     chmod 0440 /dev/devmap
     chown root system /dev/devmap
     chmod 0440 /dev/mtk_disp
     chown system system /dev/mtk_disp
 
-    exec /system/bin/mknod /dev/stpwmt c 190 0
-    exec /system/bin/mknod /dev/stpgps c 191 0
-    exec /system/bin/mknod /dev/stpbt  c 192 0
+    exec u:r:mtk_mknod:s0 root root -- /system/bin/mknod /dev/stpwmt c 190 0
+    exec u:r:mtk_mknod:s0 root root -- /system/bin/mknod /dev/stpgps c 191 0
+    exec u:r:mtk_mknod:s0 root root -- /system/bin/mknod /dev/stpbt  c 192 0
     # mknod makes them with the plain device label; give them their own (sepolicy/file_contexts)
     restorecon /dev/wmtWifi /dev/Vcodec /dev/devmap /dev/stpwmt /dev/stpgps /dev/stpbt
 
@@ -609,7 +609,7 @@ on boot
     chmod 0220 /sys/power/tuxonice/do_hibernate
 
     # FM Radio device node
-    exec /system/bin/mknod /dev/fm c 193 0
+    exec u:r:mtk_mknod:s0 root root -- /system/bin/mknod /dev/fm c 193 0
     restorecon /dev/fm
     chmod 0777 /dev/fm
     chown system media /dev/fm

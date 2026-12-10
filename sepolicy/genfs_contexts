@@ -1,0 +1,1 @@
+genfscon proc /M4U_device u:object_r:proc_m4u:s0

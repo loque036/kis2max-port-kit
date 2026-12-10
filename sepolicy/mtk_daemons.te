@@ -27,3 +27,10 @@ mtk_daemon(thermal_manager)
 
 # NvRAMAgent registers a binder service
 type nvram_agent_service, service_manager_type;
+
+# The MediaTek rc files create device nodes their drivers do not announce (wmtWifi, stpwmt...).
+# Android keeps mknod away from the generic toolbox domain, so init runs mknod in this one.
+type mtk_mknod, domain;
+permissive mtk_mknod;
+allow init mtk_mknod:process transition;
+allow mtk_mknod toolbox_exec:file { entrypoint rx_file_perms };

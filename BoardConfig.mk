@@ -160,7 +160,9 @@ TARGET_CPU_MEMCPY_OPT_DISABLE := true
 USE_MINIKIN := true
 
 # Selinux
-BOARD_SEPOLICY_DIRS += $(LOCAL_PATH)/sepolicy
+# Literal path: BOARD_SEPOLICY_DIRS is expanded late, in system/sepolicy, where LOCAL_PATH is
+# different. With $(LOCAL_PATH) this folder was silently left out of every build up to 21.
+BOARD_SEPOLICY_DIRS += device/zte/v815w/sepolicy
 
 # Sepolicy hack for old kernel, mt6572 version is 26.
 POLICYVERS := 26

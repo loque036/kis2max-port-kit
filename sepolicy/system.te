@@ -36,9 +36,7 @@ allow rild nvram_agent_service:service_manager find;
 binder_call(rild, nvram_agent)
 
 # --- init: the MediaTek rc files create a few device nodes, then fix NVRAM file ownership
-allow toolbox self:capability { mknod chown fowner fsetid dac_override };
-allow toolbox device:dir { write add_name };
-allow toolbox device:chr_file create;
+allow toolbox self:capability { chown fowner fsetid dac_override };
 allow toolbox nvdata_file:dir { r_dir_perms setattr };
 allow toolbox nvdata_file:file { getattr setattr };
 allow init tmpfs:lnk_file create;
