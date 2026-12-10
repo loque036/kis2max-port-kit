@@ -5,7 +5,7 @@ Subject: [PATCH] PhoneWindowManager: long-press and double-tap actions for the b
 Like the home and menu keys, the hardware back key can have a long-press and a double-tap action (CMSettings KEY_BACK_LONG_PRESS_ACTION / KEY_BACK_DOUBLE_TAP_ACTION). While one is set the key is held back and a plain press reaches the app as an injected back press.
 ---
 diff --git a/services/core/java/com/android/server/policy/PhoneWindowManager.java b/services/core/java/com/android/server/policy/PhoneWindowManager.java
-index 6a22c50..95a4f6f 100644
+index 6a22c50..fe5854c 100644
 --- a/services/core/java/com/android/server/policy/PhoneWindowManager.java
 +++ b/services/core/java/com/android/server/policy/PhoneWindowManager.java
 @@ -797,6 +797,13 @@ public class PhoneWindowManager implements WindowManagerPolicy {
@@ -13,8 +13,8 @@ index 6a22c50..95a4f6f 100644
      private int mDoubleTapOnHomeBehavior;
  
 +    // What we do when the user long-presses or double-taps the hardware back key
-+    private int mLongPressOnBackBehavior = KEY_ACTION_NOTHING;
-+    private int mDoubleTapOnBackBehavior = KEY_ACTION_NOTHING;
++    private int mBackLongPressAction = KEY_ACTION_NOTHING;
++    private int mBackDoubleTapAction = KEY_ACTION_NOTHING;
 +    private boolean mBackActionPressed;
 +    private boolean mBackActionConsumed;
 +    private boolean mBackDoubleTapPending;
@@ -66,13 +66,13 @@ index 6a22c50..95a4f6f 100644
                  CMSettings.System.KEY_HOME_DOUBLE_TAP_ACTION,
                  mDoubleTapOnHomeBehavior, UserHandle.USER_CURRENT);
  
-+        mLongPressOnBackBehavior = KEY_ACTION_NOTHING;
-+        mDoubleTapOnBackBehavior = KEY_ACTION_NOTHING;
++        mBackLongPressAction = KEY_ACTION_NOTHING;
++        mBackDoubleTapAction = KEY_ACTION_NOTHING;
 +        if (hasBack) {
-+            mLongPressOnBackBehavior = CMSettings.System.getIntForUser(resolver,
++            mBackLongPressAction = CMSettings.System.getIntForUser(resolver,
 +                    CMSettings.System.KEY_BACK_LONG_PRESS_ACTION,
 +                    KEY_ACTION_NOTHING, UserHandle.USER_CURRENT);
-+            mDoubleTapOnBackBehavior = CMSettings.System.getIntForUser(resolver,
++            mBackDoubleTapAction = CMSettings.System.getIntForUser(resolver,
 +                    CMSettings.System.KEY_BACK_DOUBLE_TAP_ACTION,
 +                    KEY_ACTION_NOTHING, UserHandle.USER_CURRENT);
 +        }
@@ -88,8 +88,8 @@ index 6a22c50..95a4f6f 100644
 +        // held back from the app; a plain press is handed over afterwards as an injected back
 +        // press, which comes from the virtual keyboard and so goes straight through here.
 +        if (keyCode == KeyEvent.KEYCODE_BACK && !virtualKey && !keyguardOn
-+                && (mLongPressOnBackBehavior != KEY_ACTION_NOTHING
-+                        || mDoubleTapOnBackBehavior != KEY_ACTION_NOTHING)) {
++                && (mBackLongPressAction != KEY_ACTION_NOTHING
++                        || mBackDoubleTapAction != KEY_ACTION_NOTHING)) {
 +            if (down) {
 +                if (repeatCount == 0) {
 +                    mBackActionPressed = true;
@@ -98,13 +98,13 @@ index 6a22c50..95a4f6f 100644
 +                        mBackDoubleTapPending = false;
 +                        mHandler.removeCallbacks(mBackDoubleTapTimeoutRunnable);
 +                        mBackActionConsumed = true;
-+                        performKeyAction(mDoubleTapOnBackBehavior, event);
++                        performKeyAction(mBackDoubleTapAction, event);
 +                    }
 +                } else if (longPress && !mBackActionConsumed
-+                        && mLongPressOnBackBehavior != KEY_ACTION_NOTHING) {
++                        && mBackLongPressAction != KEY_ACTION_NOTHING) {
 +                    mBackActionConsumed = true;
 +                    performHapticFeedbackLw(null, HapticFeedbackConstants.LONG_PRESS, false);
-+                    performKeyAction(mLongPressOnBackBehavior, event);
++                    performKeyAction(mBackLongPressAction, event);
 +                }
 +                return -1;
 +            }
@@ -116,7 +116,7 @@ index 6a22c50..95a4f6f 100644
 +            mBackActionPressed = false;
 +            mBackActionConsumed = false;
 +            if (!consumed) {
-+                if (mDoubleTapOnBackBehavior != KEY_ACTION_NOTHING) {
++                if (mBackDoubleTapAction != KEY_ACTION_NOTHING) {
 +                    mBackDoubleTapPending = true;
 +                    mHandler.postDelayed(mBackDoubleTapTimeoutRunnable,
 +                            ViewConfiguration.getDoubleTapTimeout());
