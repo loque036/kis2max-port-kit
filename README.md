@@ -2,7 +2,7 @@
 
 <!-- badges: static shields.io images; the build badge is updated after every build -->
 ![LineageOS](https://img.shields.io/badge/LineageOS-14.1_(Android_7.1.2)-167C80)
-![Build](https://img.shields.io/badge/build-passing_(build_19)-brightgreen)
+![Build](https://img.shields.io/badge/build-passing_(build_21)-brightgreen)
 ![Last good build](https://img.shields.io/badge/last_good_build-2026--12--10-brightgreen)
 ![SELinux](https://img.shields.io/badge/SELinux-permissive-orange)
 ![License](https://img.shields.io/badge/license-Apache_2.0-blue)
@@ -29,13 +29,13 @@ any built images. The only binary is the stock ZTE kernel (`kernel`), as in the
 
 | Version | Android | Boots | Notes |
 |---|---|---|---|
-| 14.1 | 7.1.2 | yes (build 19) | stock 3.4 kernel, SELinux permissive |
+| 14.1 | 7.1.2 | yes (build 21) | stock 3.4 kernel, SELinux permissive |
 | 15.1 Go | 8.1 | planned | needs a newer kernel |
 
 ### What works on LineageOS 14.1
 
 From the romtest app on build 14 (222 checks, run by hand on the phone) plus the fixes and checks
-since, up to build 19. Numbers in brackets are [fixes](docs/FIXES.md).
+since, up to build 21. Numbers in brackets are [fixes](docs/FIXES.md).
 
 | Area | ✅ Working | ❌ Not working | ❔ Not tested yet |
 |---|---|---|---|
@@ -45,7 +45,7 @@ since, up to build 19. Numbers in brackets are [fixes](docs/FIXES.md).
 | **Wi-Fi** | On/off, scan, connect, reconnect after sleep, Wi-Fi Direct | Hotspot: Wi-Fi 6 clients crash the stock kernel (patched kernel ready, not shipped yet) | |
 | **Bluetooth** | On/off, discovery, pairing, A2DP audio, AVRCP buttons | | Call audio (HFP), file transfer |
 | **Audio** | Speaker, ringtones, notifications, alarms, microphone recording (15) | No echo cancellation effect for VoIP apps | Earpiece, headphone jack and its mic/button |
-| **Camera** | Photos at full size (16); video at 640x480, about 18 fps, software encoder (19) | No autofocus lock or face detection (stock HAL) | |
+| **Camera** | Photos at full size (16); video at 640x480 (the default), about 18 fps, software encoder (19) | No autofocus lock or face detection (stock HAL) | |
 | **Location** | GPS engine starts, AGPS helper runs (18, 20) | | A satellite fix (needs to be outdoors) |
 | **Telephony** | IMEI; one SIM slot (21); modem registers for emergency use | | SIM, calls, SMS, mobile data, USSD |
 | **Storage & USB** | One internal storage volume (14); SD card; MTP, PTP, charging | | USB tethering |

@@ -10,6 +10,14 @@ system and data (`/data/nvram` holds the IMEI and calibration).
 
 ## LineageOS 14.1 (Android 7.1.2)
 
+### 2026-12-10, build 21 (fixes up to 24)
+
+- Camera (19): the camera app records 640x480 by default (a `vga` camcorder profile, which is
+  what Snap asks for). Tested on build 21: 640x480 file with sound, from a fresh camera app.
+- Checked again on build 21: boot, zram 384 MB, AGPS helper, one SIM slot, no wake lock left
+  90 s after the screen goes off (the radio one while the screen is on is Android's signal
+  polling). Deep sleep on battery not measured yet.
+
 ### 2026-12-10, build 20 (fixes up to 24)
 
 - Memory (23): zram swap is on again (384 MB). Tested on build 20.
