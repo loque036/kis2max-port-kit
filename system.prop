@@ -51,7 +51,9 @@ ril.active.md=0
 ro.telephony.ril_class=MediaTekRIL
 ro.telephony.ril.config=fakeiccid
 
-persist.radio.multisim.config=dsds
+# The Kis II Max has one SIM slot (stock: ro.mediatek.gemini_support=false, persist.gemini.sim_num=1);
+# dsds came from the dual-SIM Micromax A102 and showed a second slot with no IMEI.
+persist.radio.multisim.config=ss
 
 ro.zygote.preload.enable=0
 

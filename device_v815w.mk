@@ -161,6 +161,13 @@ PRODUCT_PROPERTY_OVERRIDES += \
     ro.config.low_ram=true \
     ro.sys.fw.bg_apps_limit=8
 
+# Low-RAM builds turn off "high-end graphics", which keeps the status and navigation bars opaque
+# everywhere (ZTE's KitKat had the same). This keeps the low-RAM memory settings but brings back
+# translucent bars, at the cost of GPU rendering for SystemUI (about 10 MB more RAM in use).
+# setprop persist.sys.force_highendgfx false (and reboot) turns it off again.
+PRODUCT_PROPERTY_OVERRIDES += \
+    persist.sys.force_highendgfx=true
+
 # Set default player to AwesomePlayer
 PRODUCT_PROPERTY_OVERRIDES += \
     persist.sys.media.use-awesome=true
