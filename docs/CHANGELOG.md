@@ -10,6 +10,28 @@ system and data (`/data/nvram` holds the IMEI and calibration).
 
 ## LineageOS 14.1 (Android 7.1.2)
 
+### 2026-12-10, build 25 (fixes up to 28)
+
+- Power (27): battery current is reported. Tested on build 25 while charging (+213 mA, as the
+  driver measures); the value on battery (fuel gauge estimate, negative) is not tested yet.
+- Memory (28): 7 apps stay cached in the background instead of 5. Tested: no kernel low-memory
+  kills while opening 12 apps in a row; zram held about 60 MB.
+- Also includes build 24.
+
+### 2026-12-10, build 24 (fixes up to 26)
+
+- SELinux (26): the device policy is part of the build for the first time: labels for the
+  MediaTek hardware, a domain for every MediaTek daemon, rules for Android's services. The phone
+  still runs permissive. Tested on build 24: every MediaTek daemon in its own domain, labels
+  applied, swap, Wi-Fi, no crashes.
+- Memory (26): zram swap now comes from init (`swapon_all`), not a shell script.
+
+### 2026-12-10, build 23 (not for use)
+
+- Booted SELinux enforcing by accident (the bootloader ignores the boot image's
+  `androidboot.selinux=permissive`), and surfaceflinger, the media servers and zygote
+  crash-looped. Flashed back to build 21 within the hour; its log gave build 24's fixes.
+
 ### 2026-12-10, build 21 (fixes up to 24)
 
 - Camera (19): the camera app records 640x480 by default (a `vga` camcorder profile, which is

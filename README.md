@@ -2,7 +2,7 @@
 
 <!-- badges: static shields.io images; the build badge is updated after every build -->
 ![LineageOS](https://img.shields.io/badge/LineageOS-14.1_(Android_7.1.2)-167C80)
-![Build](https://img.shields.io/badge/build-passing_(build_21)-brightgreen)
+![Build](https://img.shields.io/badge/build-passing_(build_25)-brightgreen)
 ![Last good build](https://img.shields.io/badge/last_good_build-2026--12--10-brightgreen)
 ![SELinux](https://img.shields.io/badge/SELinux-permissive-orange)
 ![License](https://img.shields.io/badge/license-Apache_2.0-blue)
@@ -29,18 +29,18 @@ any built images. The only binary is the stock ZTE kernel (`kernel`), as in the
 
 | Version | Android | Boots | Notes |
 |---|---|---|---|
-| 14.1 | 7.1.2 | yes (build 21) | stock 3.4 kernel, SELinux permissive |
-| 15.1 Go | 8.1 | planned | needs a newer kernel |
+| 14.1 | 7.1.2 | yes (build 25) | stock 3.4 kernel, SELinux permissive |
+| 15.1 Go | 8.1 | planned | needs a kernel built from source: first one builds ([kernel-source](kernel-source/)), not boot-tested |
 
 ### What works on LineageOS 14.1
 
 From the romtest app on build 14 (222 checks, run by hand on the phone) plus the fixes and checks
-since, up to build 21. Numbers in brackets are [fixes](docs/FIXES.md).
+since, up to build 25. Numbers in brackets are [fixes](docs/FIXES.md).
 
 | Area | ✅ Working | ❌ Not working | ❔ Not tested yet |
 |---|---|---|---|
-| **System** | Boot; Mali-400 GPU; 480x800 display, rotation, brightness; CPU scaling; thermal zones; battery saver | SELinux is permissive; no hardware keystore | Doze |
-| **Memory** | zram swap, 384 MB (23) | | |
+| **System** | Boot; Mali-400 GPU; 480x800 display, rotation, brightness; CPU scaling; thermal zones; battery saver; SELinux policy with domains for every MediaTek daemon (26) | SELinux still permissive (enforcing not tested again since fix 26); no hardware keystore | Doze |
+| **Memory** | zram swap, 384 MB (23); 7 apps kept in the background (28) | | |
 | **Touch & keys** | Touch (2 points); vibration; notification LED; Home/Back/Menu keys with long-press and double-tap actions, Back/Menu swap (24) | | |
 | **Wi-Fi** | On/off, scan, connect, reconnect after sleep, Wi-Fi Direct | Hotspot: Wi-Fi 6 clients crash the stock kernel (patched kernel ready, not shipped yet) | |
 | **Bluetooth** | On/off, discovery, pairing, A2DP audio, AVRCP buttons | | Call audio (HFP), file transfer |
@@ -49,16 +49,17 @@ since, up to build 21. Numbers in brackets are [fixes](docs/FIXES.md).
 | **Location** | GPS engine starts, AGPS helper runs (18, 20) | | A satellite fix (needs to be outdoors) |
 | **Telephony** | IMEI; one SIM slot (21); modem registers for emergency use | | SIM, calls, SMS, mobile data, USSD |
 | **Storage & USB** | One internal storage volume (14); SD card; MTP, PTP, charging | | USB tethering |
-| **Power** | Charging (also while off); deep sleep, no stuck wake locks (18) | Battery current not reported (the stock driver gives mA without a sign) | Battery life over a day |
+| **Power** | Charging (also while off); no stuck wake locks (18); battery current while charging (27) | | Deep sleep and battery life on battery; battery current on battery |
 | **Sensors** | Accelerometer, light, proximity; only real sensors declared (17) | | |
 | **Other** | FM radio app (waits for headphones as antenna) | Widevine DRM; scheduled power on/off (not in LineageOS) | FM reception |
 
 ### Planned
 
+- **SELinux enforcing**: one supervised enforcing boot, then drop `system/core` 0003.
 - **Hotspot fix**: ship the patched kernel once tested with a Wi-Fi 6 client.
-- **SELinux enforcing**.
+- **Kernel from source** ([kernel-source](kernel-source/)): boot test, the other three panels,
+  the cameras; then **Android 8.1 Go**.
 - **Extras**: a Back short-press action; scheduled power on/off.
-- **Android 8.1 Go** on a newer kernel.
 
 ## Layout
 
