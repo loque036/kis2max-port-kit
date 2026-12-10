@@ -40,7 +40,7 @@ since, up to build 19. Numbers in brackets are [fixes](docs/FIXES.md).
 | Area | ✅ Working | ❌ Not working | ❔ Not tested yet |
 |---|---|---|---|
 | **System** | Boot; Mali-400 GPU; 480x800 display, rotation, brightness; CPU scaling; thermal zones; battery saver | SELinux is permissive; no hardware keystore | Doze |
-| **Memory** | zram swap, 256 MB (23) | | |
+| **Memory** | zram swap, 384 MB (23) | | |
 | **Touch & keys** | Touch (2 points); vibration; notification LED; Home/Back/Menu keys with long-press and double-tap actions, Back/Menu swap (24) | | |
 | **Wi-Fi** | On/off, scan, connect, reconnect after sleep, Wi-Fi Direct | Hotspot: Wi-Fi 6 clients crash the stock kernel (patched kernel ready, not shipped yet) | |
 | **Bluetooth** | On/off, discovery, pairing, A2DP audio, AVRCP buttons | | Call audio (HFP), file transfer |

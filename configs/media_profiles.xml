@@ -115,6 +115,18 @@
                    sampleRate="8000"
                    channels="1" />
         </EncoderProfile>
+        <!-- Snap maps 640x480 to the CAF "vga" quality, not to "480p". -->
+        <EncoderProfile quality="vga" fileFormat="mp4" duration="30">
+            <Video codec="h264"
+                   bitRate="3000000"
+                   width="640"
+                   height="480"
+                   frameRate="30" />
+            <Audio codec="aac"
+                   bitRate="96000"
+                   sampleRate="48000"
+                   channels="1" />
+        </EncoderProfile>
         <EncoderProfile quality="480p" fileFormat="mp4" duration="30">
             <Video codec="h264"
                    bitRate="6000000"
