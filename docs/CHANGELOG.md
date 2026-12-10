@@ -10,6 +10,14 @@ system and data (`/data/nvram` holds the IMEI and calibration).
 
 ## LineageOS 14.1 (Android 7.1.2)
 
+### 2026-12-10, build 19 (fixes up to 24)
+
+- Video (19): recording works and the files play: 640x480 at about 18 fps through the
+  platform's software H.264 encoder (MediaTek's KitKat encoder cannot run in Nougat's media
+  processes). Tested on build 19.
+- Known issues: zram swap is off again (the size write was dropped; fixed in build 20). The
+  camera app records 176x144 until 640x480 is chosen in its video settings (fixed in build 20).
+
 ### 2026-12-10, build 18 (fixes up to 24)
 
 - GPS / power (18): the phone sleeps again; no more GnssLocationProvider wake lock held from boot.
