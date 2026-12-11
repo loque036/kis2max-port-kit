@@ -1,0 +1,27 @@
+From 4c493922790d9c2fd672a4309742207df44b4870 Mon Sep 17 00:00:00 2001
+From: loque036 <30961953+loque036@users.noreply.github.com>
+Date: Fri, 11 Dec 2026 02:16:52 +0100
+Subject: [PATCH 4/4] v815w: kernel version 3.4.67 (drop the donor EXTRAVERSION
+ tag)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ kernel/Makefile | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/kernel/Makefile b/kernel/Makefile
+index 392cfc5f..48b789d8 100755
+--- a/kernel/Makefile
++++ b/kernel/Makefile
+@@ -1,7 +1,7 @@
+ VERSION = 3
+ PATCHLEVEL = 4
+ SUBLEVEL = 67
+-EXTRAVERSION = 0-Intelhasbeenhere
++EXTRAVERSION =
+ NAME = Saber-toothed Squirrel
+ 
+ # *DOCUMENTATION*
+-- 
+2.43.0
+

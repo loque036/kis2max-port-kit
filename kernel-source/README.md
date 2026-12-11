@@ -19,11 +19,34 @@ kernel built from source, needed for Android 8.1 Go.
   (GPL, commit `e2d9fbd`). The stock camera HAL picks a driver by its place in the kernel's sensor
   list, so the list keeps the stock IDs, names and order. Pins match the stock kernel: 87/88 main,
   89/90 front, GPIO58 camera LDO enable.
+- **Patch 0003:** the display. The donor runs the display engine in "decouple" mode (the
+  composer writes each frame to memory, the display DMA reads it back); the stock Kis kernel
+  feeds the panel straight from the composer. `MTK_LCA_RAM_OPTIMIZE=yes` (MediaTek's low-RAM
+  setting) turns decouple off, and in direct link the display DMA now leaves the frame height
+  at 0 with FIFO_CON 0x01000010, as the stock kernel does. Found by comparing the display
+  registers of both kernels. Without it the panel never got a frame and the display hang
+  detector crashed the kernel after about 45 s, which looked like a boot stuck on the logo.
+- **Patch 0004:** kernel version 3.4.67, as stock (the donor added an `EXTRAVERSION` tag).
 - **Build:** `kbuild.sh v815w` inside the `rom-build:kis2max` container, tree mounted at `/k`.
+  It builds the **user** variant, as ZTE did: MediaTek's `USER` config overlay turns off
+  `CONFIG_MT_ENG_BUILD`. An eng kernel gives every process all capabilities, so every program
+  start is marked secure (`AT_SECURE`) and Android drops `LD_PRELOAD`: the MediaTek shims
+  never load and the camera and media services crash. It also sets a neutral build user/host.
 
 | Part | State |
 |---|---|
-| Builds | yes |
-| Boots | not tested yet |
+| Builds | yes (user variant) |
+| Boots | yes, to Android in about 2 minutes (tested 2026-12-11 with build 25) |
+| Display | works: 60 fps, no frame-sync errors |
+| Wi-Fi | connects |
+| Accelerometer, light, proximity | listed and reporting |
+| Camera | back camera works (preview and photos), same picture as the stock kernel |
+| Modem | boots (baseband version reported); calls untested, no SIM in the test phone |
+| GPS, Bluetooth, FM | devices present; untested |
+| Audio | HAL loads; sound untested |
+| Touch, keys | input devices present; untested (needs someone at the phone) |
+| Deep sleep, battery life | untested |
 | Other panels (ILI9806E AZET, HX8379A TXD/JT) | not added |
-| Cameras (GC2145, GC0329, GC2035, AT2250, OV2685, SP0A19) | added, builds; sensor list identical to stock; not tested |
+| adb serial | changes to the chip's own ID instead of `0123456789ABCDEF` |
+
+The ROM still ships the stock kernel until this one is tested at the phone.

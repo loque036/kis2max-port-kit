@@ -1,0 +1,59 @@
+From 4420e99b2bba17c9d443f8193eca95adfd7ffda8 Mon Sep 17 00:00:00 2001
+From: loque036 <30961953+loque036@users.noreply.github.com>
+Date: Fri, 11 Dec 2026 02:03:35 +0100
+Subject: [PATCH 3/4] v815w: display works (direct link, RDMA set up like
+ stock)
+
+The display engine never produced a frame (vsync timeouts, then the
+display hang detector called BUG). Register dumps from the stock kernel
+(dispsys debugfs) and this one showed two differences:
+
+- OVL decouple mode was on (donor default). The stock Kis kernel feeds
+  RDMA straight from OVL: MTK_LCA_RAM_OPTIMIZE=yes turns decouple off,
+  as on MediaTek's low-RAM phones.
+- In direct link the stock kernel leaves the RDMA frame height at 0 and
+  sets FIFO_CON to 0x01000010 (no underflow interrupt, threshold 16).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ mediatek/config/v815w/ProjectConfig.mk                    | 2 +-
+ .../platform/mt6572/kernel/drivers/dispsys/ddp_rdma.c     | 8 ++++++--
+ 2 files changed, 7 insertions(+), 3 deletions(-)
+
+diff --git a/mediatek/config/v815w/ProjectConfig.mk b/mediatek/config/v815w/ProjectConfig.mk
+index 8f901d79..0bd9a7ea 100755
+--- a/mediatek/config/v815w/ProjectConfig.mk
++++ b/mediatek/config/v815w/ProjectConfig.mk
+@@ -844,7 +844,7 @@ MTK_KERNEL_POWER_OFF_CHARGING=yes
+ 
+ # java feature option used to switch on/off launcher unread shortcut feature, show unread number of Email, message, phone and Calendar.
+ MTK_LAUNCHER_UNREAD_SUPPORT=yes
+-MTK_LCA_RAM_OPTIMIZE=no
++MTK_LCA_RAM_OPTIMIZE=yes
+ MTK_LCA_ROM_OPTIMIZE=no
+ MTK_LCEEFT_SUPPORT=yes
+ 
+diff --git a/mediatek/platform/mt6572/kernel/drivers/dispsys/ddp_rdma.c b/mediatek/platform/mt6572/kernel/drivers/dispsys/ddp_rdma.c
+index 7d76262b..d8d43104 100755
+--- a/mediatek/platform/mt6572/kernel/drivers/dispsys/ddp_rdma.c
++++ b/mediatek/platform/mt6572/kernel/drivers/dispsys/ddp_rdma.c
+@@ -347,10 +347,14 @@ int RDMAConfig(unsigned idx,
+     DISP_REG_SET_FIELD(SIZE_CON_0_FLD_OUTPUT_FORMAT, idx * DISP_INDEX_OFFSET + DISP_REG_RDMA_SIZE_CON_0, outputFormat);
+     DISP_REG_SET_FIELD(SIZE_CON_0_FLD_OUTPUT_FRAME_WIDTH, idx * DISP_INDEX_OFFSET + DISP_REG_RDMA_SIZE_CON_0, width);
+     DISP_REG_SET_FIELD(SIZE_CON_0_FLD_OUTPUT_RGB_SWAP, idx * DISP_INDEX_OFFSET + DISP_REG_RDMA_SIZE_CON_0, isRGBSwap|rgb_swap);
++    /* v815w: as the stock Kis kernel, direct link uses height 0 and FIFO_CON 0x01000010 */
++    if (mode == RDMA_MODE_DIRECT_LINK) {
++        DISP_REG_SET_FIELD(SIZE_CON_1_FLD_OUTPUT_FRAME_HEIGHT, idx * DISP_INDEX_OFFSET + DISP_REG_RDMA_SIZE_CON_1, 0);
++        DISP_REG_SET(idx * DISP_INDEX_OFFSET + DISP_REG_RDMA_FIFO_CON , (fifo_pseudo_length<<16)|0x10);
++    } else {
+     DISP_REG_SET_FIELD(SIZE_CON_1_FLD_OUTPUT_FRAME_HEIGHT, idx * DISP_INDEX_OFFSET + DISP_REG_RDMA_SIZE_CON_1, height);
+-
+-    // RDMA fifo config
+     DISP_REG_SET(idx * DISP_INDEX_OFFSET + DISP_REG_RDMA_FIFO_CON , (1<<31)|(fifo_pseudo_length<<16)|fifo_threashold);
++    }
+     // disp_rdma ultra high setting
+     DISP_REG_SET(idx * DISP_INDEX_OFFSET + DISP_REG_RDMA_MEM_GMC_SETTING_0, (pre_ultra_high_ofs<<24)|(ultra_high_ofs<<16)|(pre_ultra_low_ofs<<8)|ultra_low_level);
+ 
+-- 
+2.43.0
+
