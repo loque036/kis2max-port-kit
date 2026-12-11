@@ -1,0 +1,42 @@
+From 372ec0c624aa0a5efbce65b8ccbe46ffca3f875b Mon Sep 17 00:00:00 2001
+From: loque036 <30961953+loque036@users.noreply.github.com>
+Date: Fri, 11 Dec 2026 23:28:30 +0100
+Subject: [PATCH] SoundRecorderService: no share notification when nothing was
+ recorded
+
+When a recording wrote no file, stopRecording() returned early and
+createShareNotification() passed a null path to new File(), crashing the
+app when the recording was stopped.
+
+Change-Id: I3af77b7deebbdd789057d0a3c6d5e6cb318e3ed4
+---
+ .../org/lineageos/recorder/sounds/SoundRecorderService.java | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/app/src/main/java/org/lineageos/recorder/sounds/SoundRecorderService.java b/app/src/main/java/org/lineageos/recorder/sounds/SoundRecorderService.java
+index 4f8d544..9a7e251 100644
+--- a/app/src/main/java/org/lineageos/recorder/sounds/SoundRecorderService.java
++++ b/app/src/main/java/org/lineageos/recorder/sounds/SoundRecorderService.java
+@@ -171,6 +171,7 @@ public class SoundRecorderService extends Service {
+         File tmpFile = new File(mFilePath);
+         if (!tmpFile.exists()) {
+             mFilePath = null;
++            mOutFilePath = null;
+             return;
+         }
+ 
+@@ -289,6 +290,11 @@ public class SoundRecorderService extends Service {
+     }
+ 
+     public void createShareNotification() {
++        if (mOutFilePath == null) {
++            // Nothing was recorded (no file was written), so there is nothing to share
++            Log.w(TAG, "No recording to share");
++            return;
++        }
+         Intent intent = new Intent(this, RecorderActivity.class);
+         PendingIntent pi = PendingIntent.getActivity(this, 0, intent, 0);
+ 
+-- 
+2.43.0
+
