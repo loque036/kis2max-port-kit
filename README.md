@@ -42,21 +42,20 @@ since, up to build 25. Numbers in brackets are [fixes](docs/FIXES.md).
 | **System** | Boot; Mali-400 GPU; 480x800 display, rotation, brightness; CPU scaling; thermal zones; battery saver; SELinux policy with domains for every MediaTek daemon (26) | SELinux still permissive (enforcing not tested again since fix 26); no hardware keystore | Doze |
 | **Memory** | zram swap, 384 MB (23); 7 apps kept in the background (28) | | |
 | **Touch & keys** | Touch (2 points); vibration; notification LED; Home/Back/Menu keys with long-press and double-tap actions, Back/Menu swap (24) | | |
-| **Wi-Fi** | On/off, scan, connect, reconnect after sleep, Wi-Fi Direct | Hotspot: Wi-Fi 6 clients crash the stock kernel (patched kernel ready, not shipped yet) | |
+| **Wi-Fi** | On/off, scan, connect, reconnect after sleep, Wi-Fi Direct | | Hotspot with a Wi-Fi 6 client (kernel fix 32 shipped in build 26) |
 | **Bluetooth** | On/off, discovery, pairing, A2DP audio, AVRCP buttons | | Call audio (HFP), file transfer |
-| **Audio** | Speaker, ringtones, notifications, alarms, microphone recording (15) | No echo cancellation effect for VoIP apps | Earpiece, headphone jack and its mic/button |
+| **Audio** | Speaker, ringtones, notifications, alarms, microphone recording (15, 31), headphone jack | No echo cancellation effect for VoIP apps | Earpiece, headset mic/button |
 | **Camera** | Photos at full size (16); video at 640x480 (the default), about 18 fps, software encoder (19) | No autofocus lock or face detection (stock HAL) | |
-| **Location** | GPS engine starts, AGPS helper runs (18, 20) | | A satellite fix (needs to be outdoors) |
+| **Location** | GPS tracks satellites again (18, 20, 29) | | A satellite fix outdoors; signal near a window was weak (one satellite at 16-19 dB-Hz) |
 | **Telephony** | IMEI; one SIM slot (21); modem registers for emergency use | | SIM, calls, SMS, mobile data, USSD |
 | **Storage & USB** | One internal storage volume (14); SD card; MTP, PTP, charging | | USB tethering |
 | **Power** | Charging (also while off); no stuck wake locks (18); battery current while charging (27) | | Deep sleep and battery life on battery; battery current on battery |
 | **Sensors** | Accelerometer, light, proximity; only real sensors declared (17) | | |
-| **Other** | FM radio app (waits for headphones as antenna) | Widevine DRM; scheduled power on/off (not in LineageOS) | FM reception |
+| **Other** | FM radio app: tunes, FM audio path on/off, volume keys (30) | FM recording (the stock audio HAL has no FM input); Widevine DRM; scheduled power on/off (not in LineageOS) | FM sound (by ear) |
 
 ### Planned
 
 - **SELinux enforcing**: one supervised enforcing boot, then drop `system/core` 0003.
-- **Hotspot fix**: ship the patched kernel once tested with a Wi-Fi 6 client.
 - **Kernel from source** ([kernel-source](kernel-source/)): boot test (cameras now included), the
   other three panels; then **Android 8.1 Go**.
 - **Extras**: a Back short-press action; scheduled power on/off.
