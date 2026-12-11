@@ -1,0 +1,35 @@
+From e9ecd49c76b1533b8a0dab26ec0f457539aa9a16 Mon Sep 17 00:00:00 2001
+From: loque036 <30961953+loque036@users.noreply.github.com>
+Date: Fri, 11 Dec 2026 22:48:10 +0100
+Subject: [PATCH] v815w: Wi-Fi hotspot no longer crashes when a Wi-Fi 6 device
+ joins
+
+Phones and laptops with Wi-Fi 6 send information element 255 in their
+association request. The driver's verify table has an entry for 255
+with no handler, and the loop called it anyway, so the kernel jumped to
+address 0 and panicked. The stock ZTE kernel has the same bug. The loop
+now skips entries without a handler.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../drivers/conn_soc/drv_wlan/mt_wifi/wlan/mgmt/assoc.c       | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/mediatek/kernel/drivers/conn_soc/drv_wlan/mt_wifi/wlan/mgmt/assoc.c b/mediatek/kernel/drivers/conn_soc/drv_wlan/mt_wifi/wlan/mgmt/assoc.c
+index 48ab2406..f01efad2 100755
+--- a/mediatek/kernel/drivers/conn_soc/drv_wlan/mt_wifi/wlan/mgmt/assoc.c
++++ b/mediatek/kernel/drivers/conn_soc/drv_wlan/mt_wifi/wlan/mgmt/assoc.c
+@@ -1673,7 +1673,9 @@ assocProcessRxAssocReqFrame (
+         default:
+             for (i = 0; i < (sizeof(rxAssocReqIETable) / sizeof(VERIFY_IE_ENTRY_T)); i++) {
+ 
+-                if ((IE_ID(pucIE)) == rxAssocReqIETable[i].ucElemID) {
++                /* v815w: the element 255 entry has no handler; Wi-Fi 6 clients send element 255,
++                 * and calling the NULL handler crashed the phone when they joined the hotspot */
++                if ((IE_ID(pucIE)) == rxAssocReqIETable[i].ucElemID && rxAssocReqIETable[i].pfnVarifyIE) {
+                     rxAssocReqIETable[i].pfnVarifyIE(prAdapter, prSwRfb, (P_IE_HDR_T)pucIE, &u2StatusCode);
+ 
+                     if (u2StatusCode != STATUS_CODE_SUCCESSFUL) {
+-- 
+2.43.0
+

@@ -76,7 +76,9 @@ TARGET_RUNNING_WITHOUT_SYNC_FRAMEWORK := true
 BOARD_KERNEL_CMDLINE := androidboot.selinux=permissive
 BOARD_KERNEL_BASE := 0x10000000
 BOARD_KERNEL_PAGESIZE := 2048
-TARGET_PREBUILT_KERNEL := $(LOCAL_PATH)/kernel
+# The stock ZTE kernel (kernel), patched at build time by tools/patch-stock-kernel.py so the Wi-Fi
+# hotspot survives Wi-Fi 6 clients (rule in AndroidBoard.mk). Deferred: PRODUCT_OUT is set later.
+TARGET_PREBUILT_KERNEL = $(PRODUCT_OUT)/obj/KERNEL_PATCHED/kernel
 BOARD_CUSTOM_MKBOOTIMG := mtkbootimg
 BOARD_CUSTOM_BOOTIMG_MK := $(LOCAL_PATH)/bootimg.mk
 BOARD_CUSTOM_BOOTIMG := true

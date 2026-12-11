@@ -27,6 +27,10 @@ kernel built from source, needed for Android 8.1 Go.
   registers of both kernels. Without it the panel never got a frame and the display hang
   detector crashed the kernel after about 45 s, which looked like a boot stuck on the logo.
 - **Patch 0004:** kernel version 3.4.67, as stock (the donor added an `EXTRAVERSION` tag).
+- **Patch 0005:** the Wi-Fi hotspot no longer crashes when a Wi-Fi 6 device joins. Those devices
+  send information element 255; the driver's table has an entry for it with no handler and
+  called it anyway (the stock kernel has the same bug; ROM builds patch the stock kernel with
+  `tools/patch-stock-kernel.py`). Builds; not tested on this kernel yet.
 - **Build:** `kbuild.sh v815w` inside the `rom-build:kis2max` container, tree mounted at `/k`.
   It builds the **user** variant, as ZTE did: MediaTek's `USER` config overlay turns off
   `CONFIG_MT_ENG_BUILD`. An eng kernel gives every process all capabilities, so every program
