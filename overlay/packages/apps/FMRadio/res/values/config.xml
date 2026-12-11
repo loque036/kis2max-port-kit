@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Kis uses the stock KitKat audio HAL: FM plays through its direct path -->
+<resources>
+    <bool name="config_useKitKatFmAudio">true</bool>
+</resources>

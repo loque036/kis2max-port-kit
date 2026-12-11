@@ -1,0 +1,148 @@
+From 60636242952ddfc3e1f24d794c275016e209ac7b Mon Sep 17 00:00:00 2001
+From: loque036 <30961953+loque036@users.noreply.github.com>
+Date: Fri, 11 Dec 2026 23:28:29 +0100
+Subject: [PATCH] FmService: play FM through a KitKat MediaTek audio HAL
+
+Devices that run the stock KitKat MediaTek audio HAL have no FM tuner
+input for Nougat's audio policy (it knew the device as
+AUDIO_DEVICE_IN_FM, 0x81000000). Opening the AudioRecord for software
+rendering failed, and the service then called stop() on it and crashed
+as soon as FM started.
+
+With config_useKitKatFmAudio set, the service asks the HAL to play FM
+itself (AudioSetFmDigitalEnable) and passes the music volume on with
+SetFmVolume, as the KitKat FM app did. Recording FM is not possible on
+this path and reports an error instead of crashing.
+
+Change-Id: I85836175aed38fc518422f70ebc5835275a46566
+---
+ res/values/config.xml                  |  2 +
+ src/com/android/fmradio/FmService.java | 51 ++++++++++++++++++++++++++
+ 2 files changed, 53 insertions(+)
+
+diff --git a/res/values/config.xml b/res/values/config.xml
+index b587355..9eaff0c 100644
+--- a/res/values/config.xml
++++ b/res/values/config.xml
+@@ -16,4 +16,6 @@
+ 
+ <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+     <bool name="config_useSoftwareRenderingForAudio" translatable="false">true</bool>
++    <!-- Play FM through a KitKat MediaTek audio HAL (AudioSetFmDigitalEnable, SetFmVolume) -->
++    <bool name="config_useKitKatFmAudio" translatable="false">false</bool>
+ </resources>
+diff --git a/src/com/android/fmradio/FmService.java b/src/com/android/fmradio/FmService.java
+index c336397..af8b67b 100644
+--- a/src/com/android/fmradio/FmService.java
++++ b/src/com/android/fmradio/FmService.java
+@@ -108,6 +108,9 @@ public class FmService extends Service implements FmRecorder.OnRecorderStateChan
+     private static final int FOR_PROPRIETARY = 1;
+     // Forced Use value
+     private int mForcedUseForMedia;
++    // The stock KitKat MediaTek audio HAL has no FM tuner input for Nougat's audio policy.
++    // It plays FM itself when told to with AudioSetFmDigitalEnable, at the volume SetFmVolume gives.
++    private boolean mKitKatFmAudio;
+ 
+     // FM recorder
+     FmRecorder mFmRecorder = null;
+@@ -245,6 +248,13 @@ public class FmService extends Service implements FmRecorder.OnRecorderStateChan
+         @Override
+         public void onReceive(Context context, Intent intent) {
+             String action = intent.getAction();
++            if (AudioManager.VOLUME_CHANGED_ACTION.equals(action)) {
++                if (intent.getIntExtra(AudioManager.EXTRA_VOLUME_STREAM_TYPE, -1)
++                        == AudioManager.STREAM_MUSIC && mPowerStatus == POWER_UP) {
++                    updateKitKatFmVolume();
++                }
++                return;
++            }
+             String command = intent.getStringExtra("command");
+             Log.d(TAG, "onReceive, action = " + action + " / command = " + command);
+             // other app want FM stop, stop FM
+@@ -1124,6 +1134,12 @@ public class FmService extends Service implements FmRecorder.OnRecorderStateChan
+             return;
+         }
+ 
++        if (mKitKatFmAudio) {
++            Log.d(TAG, "startRecording, the KitKat HAL has no FM tuner input");
++            onRecorderError(FmRecorder.ERROR_RECORDER_INTERNAL);
++            return;
++        }
++
+         if (mFmRecorder == null) {
+             mFmRecorder = new FmRecorder(mAudioRecord.getFormat());
+             mFmRecorder.registerRecorderStateListener(FmService.this);
+@@ -1277,6 +1293,7 @@ public class FmService extends Service implements FmRecorder.OnRecorderStateChan
+         super.onCreate();
+         mContext = getApplicationContext();
+         mAudioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
++        mKitKatFmAudio = getResources().getBoolean(R.bool.config_useKitKatFmAudio);
+         mActivityManager = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
+         PowerManager powerManager = (PowerManager) getSystemService(Context.POWER_SERVICE);
+         mWakeLock = powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, TAG);
+@@ -1380,6 +1397,9 @@ public class FmService extends Service implements FmRecorder.OnRecorderStateChan
+          */
+         @Override
+         public void onAudioPatchListUpdate(AudioPatch[] patchList) {
++            if (mKitKatFmAudio) {
++                return;
++            }
+             if (mPowerStatus != POWER_UP) {
+                 Log.d(TAG, "onAudioPatchListUpdate, not power up");
+                 return;
+@@ -1448,6 +1468,9 @@ public class FmService extends Service implements FmRecorder.OnRecorderStateChan
+         filter.addAction(Intent.ACTION_SCREEN_ON);
+         filter.addAction(Intent.ACTION_SCREEN_OFF);
+         filter.addAction(Intent.ACTION_HEADSET_PLUG);
++        if (mKitKatFmAudio) {
++            filter.addAction(AudioManager.VOLUME_CHANGED_ACTION);
++        }
+         mBroadcastReceiver = new FmServiceBroadcastReceiver();
+         registerReceiver(mBroadcastReceiver, filter);
+     }
+@@ -1680,6 +1703,20 @@ public class FmService extends Service implements FmRecorder.OnRecorderStateChan
+      * @param enable true, open FM audio; false, close FM audio;
+      */
+     private void enableFmAudio(boolean enable) {
++        if (mKitKatFmAudio) {
++            if (enable && ((mPowerStatus != POWER_UP) || !mIsAudioFocusHeld)) {
++                Log.d(TAG, "enableFmAudio, current not available return.mIsAudioFocusHeld:"
++                    + mIsAudioFocusHeld);
++                return;
++            }
++            Log.d(TAG, "enableFmAudio, KitKat HAL direct path: " + enable);
++            if (enable) {
++                // before enabling, so the HAL does not start at its unset volume (-1)
++                updateKitKatFmVolume();
++            }
++            mAudioManager.setParameters("AudioSetFmDigitalEnable=" + (enable ? 1 : 0));
++            return;
++        }
+         if (enable) {
+             if ((mPowerStatus != POWER_UP) || !mIsAudioFocusHeld) {
+                 Log.d(TAG, "enableFmAudio, current not available return.mIsAudioFocusHeld:"
+@@ -1695,7 +1732,21 @@ public class FmService extends Service implements FmRecorder.OnRecorderStateChan
+         }
+     }
+ 
++    // Music volume steps to the HAL's FM gain (0..1), about 2.5 dB per step like the music curve.
++    private void updateKitKatFmVolume() {
++        int index = mAudioManager.getStreamVolume(AudioManager.STREAM_MUSIC);
++        int max = mAudioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
++        float gain = 0.0f;
++        if (index > 0 && max > 0) {
++            gain = (float) Math.pow(10.0, -2.5 * (max - index) / 20.0);
++        }
++        mAudioManager.setParameters("SetFmVolume=" + gain);
++    }
++
+     private void startPatchOrRender() {
++        if (mKitKatFmAudio) {
++            return;
++        }
+         ArrayList<AudioPatch> patches = new ArrayList<AudioPatch>();
+         mAudioManager.listAudioPatches(patches);
+         if (mAudioPatch == null) {
+-- 
+2.43.0
+
