@@ -1,7 +1,8 @@
 $(call inherit-product, $(SRC_TARGET_DIR)/product/full_base_telephony.mk)
 
-# The gps config appropriate for this device
-$(call inherit-product, device/common/gps/gps_us_supl.mk)
+# No gps.conf (stock has none). device/common/gps adds Qualcomm XTRA servers; the framework then
+# downloads XTRA data and the MediaTek GPS HAL stores it as its own EPO assistance file, which
+# blinds the receiver (no satellites seen).
 
 $(call inherit-product-if-exists, vendor/zte/v815w/v815w-vendor.mk)
 

@@ -185,6 +185,10 @@ on post-fs
     chown root system /proc/mtprof/cputime
 
 on post-fs-data
+    # MediaTek EPO assistance files can only have come from Qualcomm XTRA data that older builds
+    # downloaded (gps.conf), which the receiver cannot use: remove them.
+    rm /data/misc/EPO.DAT
+    rm /data/misc/EPOHAL.DAT
     # Create the directories used by the Wireless subsystem
     mkdir /data/misc/wifi 0770 wifi wifi
     mkdir /data/misc/wifi/sockets 0770 wifi wifi
