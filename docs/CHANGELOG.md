@@ -12,8 +12,9 @@ system and data (`/data/nvram` holds the IMEI and calibration).
 
 ### 2026-12-12, build 26 (fixes up to 32)
 
-- GPS (29): the receiver tracks satellites again (none before). Tested near a window: one
-  satellite at 16-19 dB-Hz; an outdoor fix is not tested yet.
+- GPS (29): the receiver tracks satellites again (none before). Tested outdoors: fix after
+  68 s from a cold start, 39 s warm, about 8 m; up to 6 satellites, signal up to 40 dB-Hz.
+  Near a window indoors only one weak satellite.
 - FM radio (30): no longer crashes. Tested on build 26: tunes, the audio HAL turns its FM path
   on and off and follows the volume keys; the sound itself is not checked by ear yet. Recording
   FM is not possible and shows an error.

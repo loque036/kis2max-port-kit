@@ -46,7 +46,7 @@ since, up to build 25. Numbers in brackets are [fixes](docs/FIXES.md).
 | **Bluetooth** | On/off, discovery, pairing, A2DP audio, AVRCP buttons | | Call audio (HFP), file transfer |
 | **Audio** | Speaker, ringtones, notifications, alarms, microphone recording (15, 31), headphone jack | No echo cancellation effect for VoIP apps | Earpiece, headset mic/button |
 | **Camera** | Photos at full size (16); video at 640x480 (the default), about 18 fps, software encoder (19) | No autofocus lock or face detection (stock HAL) | |
-| **Location** | GPS tracks satellites again (18, 20, 29) | | A satellite fix outdoors; signal near a window was weak (one satellite at 16-19 dB-Hz) |
+| **Location** | GPS fix outdoors: cold start 68 s, warm 39 s, about 8 m (18, 20, 29) | | |
 | **Telephony** | IMEI; one SIM slot (21); modem registers for emergency use | | SIM, calls, SMS, mobile data, USSD |
 | **Storage & USB** | One internal storage volume (14); SD card; MTP, PTP, charging | | USB tethering |
 | **Power** | Charging (also while off); no stuck wake locks (18); battery current while charging (27) | | Deep sleep and battery life on battery; battery current on battery |
