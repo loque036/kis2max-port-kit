@@ -15,12 +15,11 @@ system and data (`/data/nvram` holds the IMEI and calibration).
 - GPS (29): the receiver tracks satellites again (none before). Tested outdoors: fix after
   68 s from a cold start, 39 s warm, about 8 m; up to 6 satellites, signal up to 40 dB-Hz.
   Near a window indoors only one weak satellite.
-- FM radio (30): no longer crashes. Tested on build 26: tunes, the audio HAL turns its FM path
-  on and off and follows the volume keys; the sound itself is not checked by ear yet. Recording
-  FM is not possible and shows an error.
+- FM radio (30): no longer crashes. Tested on build 26: plays through the headphones and follows
+  the volume keys. Recording FM is not possible and shows an error.
 - Recorder (31): no crash when a recording wrote nothing. Recording tested.
-- Wi-Fi (32): hotspot fix for Wi-Fi 6 clients in the stock kernel. Tested: boots, Wi-Fi
-  works; a Wi-Fi 6 client joining the hotspot is not tested yet.
+- Wi-Fi (32): hotspot fix for Wi-Fi 6 clients in the stock kernel. Tested: a device joined the
+  hotspot without a crash; sharing mobile data is not tested (no SIM).
 - Also includes build 25.
 
 ### 2026-12-10, build 25 (fixes up to 28)
