@@ -175,5 +175,5 @@ USE_MINIKIN := true
 # BOARD_SEPOLICY_DIRS += device/zte/v815w/sepolicy
 SELINUX_IGNORE_NEVERALLOWS := true
 
-# Sepolicy hack for old kernel, mt6572 version is 26.
-POLICYVERS := 26
+# Policy format 30 (ioctl extended permissions): the kernel built from source supports it (SELinux
+# backports on the oreo branch); the stock kernel only went to 26.
