@@ -1,0 +1,52 @@
+From 6e7547ac2b7c0e2d11087f66bd3dbe6061ac2642 Mon Sep 17 00:00:00 2001
+From: loque036 <30961953+loque036@users.noreply.github.com>
+Date: Sat, 12 Dec 2026 02:44:40 +0100
+Subject: [PATCH] init: ro.hardware falls back to the platform on old MediaTek
+ bootloaders
+
+The bootloader of old MediaTek phones (OLD_KERNEL := true) passes no
+androidboot.hardware, so ro.hardware became "unknown" and init never
+imported init.<platform>.rc, the board's own init script. Default it to
+TARGET_BOARD_PLATFORM on those devices.
+
+Change-Id: I2396fb97dceaf283e092372cedee945adc24c379
+---
+ init/Android.mk | 5 +++++
+ init/init.cpp   | 4 ++++
+ 2 files changed, 9 insertions(+)
+
+diff --git a/init/Android.mk b/init/Android.mk
+index f8d1d22..abaadcc 100644
+--- a/init/Android.mk
++++ b/init/Android.mk
+@@ -28,6 +28,11 @@ endif
+ 
+ init_options += -DLOG_UEVENTS=0
+ 
++# Old MediaTek bootloaders pass no androidboot.hardware: ro.hardware defaults to the platform
++ifeq ($(OLD_KERNEL),true)
++init_options += -DOLD_KERNEL_PLATFORM=\"$(TARGET_BOARD_PLATFORM)\"
++endif
++
+ ifeq ($(TARGET_USER_MODE_LINUX), true)
+     init_cflags += -DUSER_MODE_LINUX
+ endif
+diff --git a/init/init.cpp b/init/init.cpp
+index 2c30284..44e8b66 100644
+--- a/init/init.cpp
++++ b/init/init.cpp
+@@ -539,7 +539,11 @@ static void export_kernel_boot_props() {
+         { "ro.boot.mode",       "ro.bootmode",   "unknown", },
+         { "ro.boot.baseband",   "ro.baseband",   "unknown", },
+         { "ro.boot.bootloader", "ro.bootloader", "unknown", },
++#ifndef OLD_KERNEL_PLATFORM
+         { "ro.boot.hardware",   "ro.hardware",   "unknown", },
++#else
++        { "ro.boot.hardware",   "ro.hardware",   OLD_KERNEL_PLATFORM, },
++#endif
+         { "ro.boot.revision",   "ro.revision",   "0", },
+     };
+     for (size_t i = 0; i < arraysize(prop_map); i++) {
+-- 
+2.43.0
+
