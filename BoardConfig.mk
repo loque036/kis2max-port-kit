@@ -76,9 +76,16 @@ TARGET_RUNNING_WITHOUT_SYNC_FRAMEWORK := true
 BOARD_KERNEL_CMDLINE := androidboot.selinux=permissive
 BOARD_KERNEL_BASE := 0x10000000
 BOARD_KERNEL_PAGESIZE := 2048
-# The stock ZTE kernel (kernel), patched at build time by tools/patch-stock-kernel.py so the Wi-Fi
-# hotspot survives Wi-Fi 6 clients (rule in AndroidBoard.mk). Deferred: PRODUCT_OUT is set later.
-TARGET_PREBUILT_KERNEL = $(PRODUCT_OUT)/obj/KERNEL_PATCHED/kernel
+# The kernel built from source (github.com/loque036/android_kernel_zte_v815w, branch oreo: binder
+# with hwbinder/vndbinder, seccomp filters). tools/build-kernel.sh builds it and puts it here; the
+# file is not in git.
+TARGET_PREBUILT_KERNEL := $(LOCAL_PATH)/prebuilt/kernel
+
+# Android 8.1: the kernel speaks the 64-bit binder interface (CONFIG_ANDROID_BINDER_IPC_32BIT off)
+TARGET_USES_64_BIT_BINDER := true
+
+# HIDL: no Treble; the KitKat HALs run behind the passthrough HIDL wrappers listed here
+DEVICE_MANIFEST_FILE := $(LOCAL_PATH)/configs/manifest.xml
 BOARD_CUSTOM_MKBOOTIMG := mtkbootimg
 BOARD_CUSTOM_BOOTIMG_MK := $(LOCAL_PATH)/bootimg.mk
 BOARD_CUSTOM_BOOTIMG := true
@@ -164,7 +171,9 @@ USE_MINIKIN := true
 # Selinux
 # Literal path: BOARD_SEPOLICY_DIRS is expanded late, in system/sepolicy, where LOCAL_PATH is
 # different. With $(LOCAL_PATH) this folder was silently left out of every build up to 21.
-BOARD_SEPOLICY_DIRS += device/zte/v815w/sepolicy
+# The 7.1 policy in sepolicy/ is not ported to Oreo yet; init runs permissive (system/core 0003).
+# BOARD_SEPOLICY_DIRS += device/zte/v815w/sepolicy
+SELINUX_IGNORE_NEVERALLOWS := true
 
 # Sepolicy hack for old kernel, mt6572 version is 26.
 POLICYVERS := 26

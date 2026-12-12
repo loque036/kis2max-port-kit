@@ -5,3 +5,4 @@
 *.bundle
 __pycache__/
 out/
+prebuilt/kernel
