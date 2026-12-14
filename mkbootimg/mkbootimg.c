@@ -196,6 +196,8 @@ int main(int argc, char **argv)
     uint32_t second_offset  = 0x00f00000U;
     uint32_t tags_offset    = 0x00000100U;
     size_t cmdlen;
+    uint32_t os_version     = 0;
+    uint32_t os_patch_level = 0;
 
     argc--;
     argv++;
@@ -246,6 +248,14 @@ int main(int argc, char **argv)
                     fprintf(stderr," Error: unsupported page size %d\n", pagesize);
                     return -1;
                 }
+            } else if(!strcmp(arg, "--os_version")) {
+                unsigned a = 0, b = 0, c = 0;
+                sscanf(val, "%u.%u.%u", &a, &b, &c);
+                os_version = ((a & 0x7f) << 14) | ((b & 0x7f) << 7) | (c & 0x7f);
+            } else if(!strcmp(arg, "--os_patch_level")) {
+                unsigned y = 0, m = 0;
+                if (sscanf(val, "%u-%u", &y, &m) == 2 && y >= 2000 && m >= 1 && m <= 12)
+                    os_patch_level = (((y - 2000) & 0x7f) << 4) | (m & 0xf);
             } else if(!strcmp(arg, "--dt")) {
                 dt_fn = val;
             } else {
@@ -256,6 +266,8 @@ int main(int argc, char **argv)
         }
     }
     hdr.page_size = pagesize;
+    /* AOSP: the v0 header 'unused' word carries os_version/os_patch_level */
+    hdr.unused = (os_version << 11) | os_patch_level;
 
     hdr.kernel_addr =  base + kernel_offset;
     hdr.ramdisk_addr = base + ramdisk_offset;
