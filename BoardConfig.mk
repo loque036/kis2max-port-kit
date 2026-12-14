@@ -94,6 +94,9 @@ TARGET_LD_SHIM_LIBS := \
     /system/xbin/libmnlp_mt6572|libxlog.so \
     /system/xbin/mnld|libxlog.so
 
+# Boot image: write it with dd (see releasetools.py)
+TARGET_RELEASETOOLS_EXTENSIONS := $(LOCAL_PATH)
+
 # Bootloader
 TARGET_BOOTLOADER_BOARD_NAME := MT6572
 
