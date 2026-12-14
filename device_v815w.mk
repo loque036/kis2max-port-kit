@@ -50,6 +50,9 @@ PRODUCT_PACKAGES += \
 # GSM
 PRODUCT_PACKAGES += libmt6572
 
+# Mali EGL/gralloc need this MediaTek blob; mkvendor.py makes it a module, so it must be listed
+PRODUCT_PACKAGES += libdpframework
+
 PRODUCT_PROPERTY_OVERRIDES += \
     ro.telephony.ril_class=MediaTekRIL
 
@@ -212,8 +215,6 @@ PRODUCT_PACKAGES += \
     android.hardware.light@2.0-service \
     android.hardware.power@1.0-impl \
     android.hardware.power@1.0-service \
-    android.hardware.sensors@1.0-impl \
-    android.hardware.sensors@1.0-service \
     android.hardware.vibrator@1.0-impl \
     android.hardware.vibrator@1.0-service \
     vibrator.default \

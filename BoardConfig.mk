@@ -25,8 +25,74 @@ TARGET_CPU_MEMCPY_OPT_DISABLE := true
 WITH_DEXPREOPT := false
 DONT_DEXPREOPT_PREBUILTS := true
 
-# Link against libxlog
-TARGET_LDPRELOAD := libxlog.so:libmtk_symbols.so
+# MTK KitKat blob shims. 8.1 no longer applies TARGET_LDPRELOAD (and LD_PRELOAD is dropped for
+# AT_SECURE services), so the linker loads each shim next to the blob that needs it.
+# Generated from the undefined symbols of the built system that libxlog/libmtk_symbols provide.
+TARGET_LD_SHIM_LIBS := \
+    /system/bin/emcsmdlogger|libxlog.so \
+    /system/bin/mtk_agpsd|libmtk_symbols.so \
+    /system/bin/mtk_agpsd|libxlog.so \
+    /system/bin/sn|libxlog.so \
+    /system/bin/thermald|libxlog.so \
+    /system/bin/thermal|libxlog.so \
+    /system/lib/egl/libEGL_mali.so|libxlog.so \
+    /system/lib/egl/libGLESv1_CM_mali.so|libxlog.so \
+    /system/lib/egl/libGLESv2_mali.so|libxlog.so \
+    /system/lib/hw/camera.default.so|libxlog.so \
+    /system/lib/hw/gps.default.so|libxlog.so \
+    /system/lib/hw/gralloc.mt6572.so|libxlog.so \
+    /system/lib/hw/hwcomposer.mt6572.so|libxlog.so \
+    /system/lib/kk-openssl/libssl.so|libmtk_symbols.so \
+    /system/lib/libAGifEncoder.so|libxlog.so \
+    /system/lib/libaudio.primary.default.so|libxlog.so \
+    /system/lib/libbwc.so|libxlog.so \
+    /system/lib/libcamalgo.so|libxlog.so \
+    /system/lib/libcam.camadapter.so|libxlog.so \
+    /system/lib/libcam.campipe.so|libxlog.so \
+    /system/lib/libcam.camshot.so|libxlog.so \
+    /system/lib/libcam.client.so|libmtk_symbols.so \
+    /system/lib/libcam.client.so|libxlog.so \
+    /system/lib/libcam.device1.so|libxlog.so \
+    /system/lib/libcamdrv.so|libxlog.so \
+    /system/lib/libcameracustom.so|libxlog.so \
+    /system/lib/libcam.exif.so|libxlog.so \
+    /system/lib/libcam.paramsmgr.so|libxlog.so \
+    /system/lib/libcam_platform.so|libxlog.so \
+    /system/lib/libcam_utils.so|libmtk_symbols.so \
+    /system/lib/libcam.utils.so|libxlog.so \
+    /system/lib/libcam_utils.so|libxlog.so \
+    /system/lib/libdrmmtkutil.so|libmtk_symbols.so \
+    /system/lib/libfeatureio.so|libxlog.so \
+    /system/lib/libfmcust.so|libxlog.so \
+    /system/lib/libGdmaScalerPipe.so|libxlog.so \
+    /system/lib/libimageio.so|libxlog.so \
+    /system/lib/libJpgDecPipe.so|libxlog.so \
+    /system/lib/libJpgEncPipe.so|libxlog.so \
+    /system/lib/libMali.so|libmtk_symbols.so \
+    /system/lib/libMali.so|libxlog.so \
+    /system/lib/libmdloggerrecycle.so|libxlog.so \
+    /system/lib/libmpodecoder.so|libxlog.so \
+    /system/lib/libmpoencoder.so|libxlog.so \
+    /system/lib/libmpo.so|libxlog.so \
+    /system/lib/libMtkOmxVdec.so|libmtk_symbols.so \
+    /system/lib/libMtkOmxVdec.so|libxlog.so \
+    /system/lib/libMtkOmxVenc.so|libmtk_symbols.so \
+    /system/lib/libMtkOmxVenc.so|libxlog.so \
+    /system/lib/libmtkplayer.so|libxlog.so \
+    /system/lib/libMtkVideoTranscoder.so|libmtk_symbols.so \
+    /system/lib/librilmtkmd2.so|libmtk_symbols.so \
+    /system/lib/librilmtk.so|libmtk_symbols.so \
+    /system/lib/libssladp.so|libmtk_symbols.so \
+    /system/lib/libssladp.so|libxlog.so \
+    /system/lib/libSwJpgCodec.so|libxlog.so \
+    /system/lib/libvcodecdrv.so|libxlog.so \
+    /system/lib/libvcodec_utility.so|libxlog.so \
+    /system/vendor/bin/hw/rild|libmtk_symbols.so \
+    /system/vendor/lib/libwvm.so|libmtk_symbols.so \
+    /system/vendor/lib/libWVStreamControlAPI_L3.so|libmtk_symbols.so \
+    /system/xbin/BGW|libxlog.so \
+    /system/xbin/libmnlp_mt6572|libxlog.so \
+    /system/xbin/mnld|libxlog.so
 
 # Bootloader
 TARGET_BOOTLOADER_BOARD_NAME := MT6572
