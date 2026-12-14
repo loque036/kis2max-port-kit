@@ -77,6 +77,7 @@ BOARD_KERNEL_PAGESIZE := 2048
 # with hwbinder/vndbinder, seccomp filters). tools/build-kernel.sh builds it and puts it here; the
 # file is not in git.
 TARGET_PREBUILT_KERNEL := $(LOCAL_PATH)/prebuilt/kernel
+BOARD_KERNEL_IMAGE_NAME := zImage
 
 # Android 8.1: the kernel speaks the 64-bit binder interface (CONFIG_ANDROID_BINDER_IPC_32BIT off)
 TARGET_USES_64_BIT_BINDER := true
