@@ -19,4 +19,7 @@
     <!-- Default values for LiveDisplay -->
     <integer name="config_defaultLiveDisplayMode">0</integer>
 
+    <!-- Hardware keys: home, back, menu -->
+    <integer name="config_deviceHardwareKeys">7</integer>
+
 </resources>
