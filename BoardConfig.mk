@@ -44,6 +44,9 @@ TARGET_LD_SHIM_LIBS := \
     /system/lib/hw/hwcomposer.mt6572.so|libxlog.so \
     /system/lib/kk-openssl/libssl.so|libmtk_symbols.so \
     /system/lib/libAGifEncoder.so|libxlog.so \
+    /system/lib/liba3m.so|libxlog.so \
+    /system/lib/libcorkscrew.so|libxlog.so \
+    /system/lib/libja3m.so|libxlog.so \
     /system/lib/libaudio.primary.default.so|libxlog.so \
     /system/lib/libbwc.so|libxlog.so \
     /system/lib/libcamalgo.so|libxlog.so \
