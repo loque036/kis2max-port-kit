@@ -1,0 +1,131 @@
+From 2a0987f3f34359d218555eea3fbf6acc0b2cbe06 Mon Sep 17 00:00:00 2001
+From: loque036 <30961953+loque036@users.noreply.github.com>
+Date: Wed, 16 Dec 2026 16:26:46 +0100
+Subject: [PATCH] graphics: support framebuffer handles from old gralloc
+ modules
+
+KitKat MediaTek gralloc framebuffer handles put -1 in the native fd slot, keep the real framebuffer fd among the ints, and refuse register_buffer. On 8.1 every framebuffer allocation failed (NO_RESOURCES, then BAD_BUFFER), and the screen stayed black.
+
+mapper: keep -1 fds when cloning on import and accept a refused register for such handles; they live only in the allocating process and are already mapped there. allocator: do not free such handles after returning them, since that closes the fd the imported copy still uses and gives the framebuffer page back while it is in use.
+
+kis2max-patch: hardware/interfaces/0001-mapper-keep-invalid-fds-on-import.patch
+Change-Id: I27a3bb1cebe8b16b4eb3df07c0c63034bdfa8a88
+---
+ .../2.0/default/Gralloc0Allocator.cpp         | 17 ++++++-
+ graphics/mapper/2.0/default/GrallocMapper.cpp | 45 ++++++++++++++++++-
+ 2 files changed, 60 insertions(+), 2 deletions(-)
+
+diff --git a/graphics/allocator/2.0/default/Gralloc0Allocator.cpp b/graphics/allocator/2.0/default/Gralloc0Allocator.cpp
+index 3b62bb3..0006cdf 100644
+--- a/graphics/allocator/2.0/default/Gralloc0Allocator.cpp
++++ b/graphics/allocator/2.0/default/Gralloc0Allocator.cpp
+@@ -59,6 +59,13 @@ Return<void> Gralloc0Allocator::dumpDebugInfo(dumpDebugInfo_cb hidl_cb) {
+     return Void();
+ }
+ 
++static bool hasInvalidFd(const native_handle_t* handle) {
++    for (int i = 0; i < handle->numFds; i++) {
++        if (handle->data[i] < 0) return true;
++    }
++    return false;
++}
++
+ Return<void> Gralloc0Allocator::allocate(const BufferDescriptor& descriptor,
+                                          uint32_t count, allocate_cb hidl_cb) {
+     IMapper::BufferDescriptorInfo descriptorInfo;
+@@ -103,7 +110,15 @@ Return<void> Gralloc0Allocator::allocate(const BufferDescriptor& descriptor,
+ 
+     // free the buffers
+     for (const auto& buffer : buffers) {
+-        mDevice->free(mDevice, buffer.getNativeHandle());
++        const native_handle_t* h = buffer.getNativeHandle();
++        if (error == Error::NONE && hasInvalidFd(h)) {
++            // Old (KitKat) gralloc framebuffer handle: its real fd is kept
++            // among the ints, and the imported copy still uses it. Freeing
++            // the original would close that fd and give the framebuffer page
++            // back while it is in use, so keep it for the life of the process.
++            continue;
++        }
++        mDevice->free(mDevice, h);
+     }
+ 
+     return Void();
+diff --git a/graphics/mapper/2.0/default/GrallocMapper.cpp b/graphics/mapper/2.0/default/GrallocMapper.cpp
+index d16143d..262cf85 100644
+--- a/graphics/mapper/2.0/default/GrallocMapper.cpp
++++ b/graphics/mapper/2.0/default/GrallocMapper.cpp
+@@ -16,6 +16,8 @@
+ #define LOG_TAG "GrallocMapperPassthrough"
+ 
+ #include "GrallocMapper.h"
++#include <unistd.h>
++#include <string.h>
+ 
+ #include "Gralloc0Mapper.h"
+ #include "Gralloc1Mapper.h"
+@@ -123,6 +125,41 @@ Return<void> GrallocMapper::createDescriptor(
+     return Void();
+ }
+ 
++// Like native_handle_clone(), but an fd slot that holds -1 stays -1 instead of
++// failing the clone. Old (KitKat) gralloc modules put -1 in the fd slot of
++// framebuffer handles, which made every framebuffer import fail with
++// NO_RESOURCES.
++static native_handle_t* cloneHandleKeepInvalidFds(const native_handle_t* handle) {
++    native_handle_t* clone = native_handle_create(handle->numFds, handle->numInts);
++    if (clone == nullptr) return nullptr;
++
++    for (int i = 0; i < handle->numFds; i++) {
++        if (handle->data[i] < 0) {
++            clone->data[i] = handle->data[i];
++            continue;
++        }
++        clone->data[i] = dup(handle->data[i]);
++        if (clone->data[i] == -1) {
++            clone->numFds = i;
++            native_handle_close(clone);
++            native_handle_delete(clone);
++            return nullptr;
++        }
++    }
++
++    memcpy(&clone->data[handle->numFds], &handle->data[handle->numFds],
++           sizeof(int) * handle->numInts);
++
++    return clone;
++}
++
++static bool hasInvalidFd(const native_handle_t* handle) {
++    for (int i = 0; i < handle->numFds; i++) {
++        if (handle->data[i] < 0) return true;
++    }
++    return false;
++}
++
+ Return<void> GrallocMapper::importBuffer(const hidl_handle& rawHandle,
+                                          importBuffer_cb hidl_cb) {
+     // because of passthrough HALs, we must not generate an error when
+@@ -134,13 +171,19 @@ Return<void> GrallocMapper::importBuffer(const hidl_handle& rawHandle,
+     }
+ 
+     native_handle_t* bufferHandle =
+-        native_handle_clone(rawHandle.getNativeHandle());
++        cloneHandleKeepInvalidFds(rawHandle.getNativeHandle());
+     if (!bufferHandle) {
+         hidl_cb(Error::NO_RESOURCES, nullptr);
+         return Void();
+     }
+ 
+     Error error = registerBuffer(bufferHandle);
++    if (error != Error::NONE && hasInvalidFd(bufferHandle)) {
++        // Old gralloc modules refuse to register their own framebuffer
++        // handles (the ones with a -1 fd). Those only exist in the process
++        // that allocated them and are already mapped there, so use them as is.
++        error = Error::NONE;
++    }
+     if (error != Error::NONE) {
+         native_handle_close(bufferHandle);
+         native_handle_delete(bufferHandle);
+-- 
+2.43.0
+
