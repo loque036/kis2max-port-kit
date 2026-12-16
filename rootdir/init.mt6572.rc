@@ -189,6 +189,11 @@ on post-fs-data
     # downloaded (gps.conf), which the receiver cannot use: remove them.
     rm /data/misc/EPO.DAT
     rm /data/misc/EPOHAL.DAT
+    # The GPS HAL binds these without removing stale ones, and its worker thread exits when bind
+    # fails, which hangs system_server's GPS init. One left by system (KitKat, Nougat) in sticky
+    # /data/misc cannot be removed by the gnss service's gps user, so remove them as root here.
+    rm /data/server
+    rm /data/misc/codec_sock
     # Create the directories used by the Wireless subsystem
     mkdir /data/misc/wifi 0770 wifi wifi
     mkdir /data/misc/wifi/sockets 0770 wifi wifi

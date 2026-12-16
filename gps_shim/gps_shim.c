@@ -26,12 +26,14 @@
 #include <errno.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #include <cutils/log.h>
 #include <hardware/gps.h>
 #include <hardware/hardware.h>
 
 #define REAL_HAL "/system/lib/hw/gps.default.so"
+static const char *const hal_sockets[] = { "/data/server", "/data/misc/codec_sock" };
 
 typedef void (*mtk_gps_test_callback)(void *result);
 
@@ -73,6 +75,18 @@ static int shim_init(GpsCallbacks *callbacks)
     mtk_callbacks.release_wakelock_cb = callbacks->release_wakelock_cb;
     mtk_callbacks.create_thread_cb = callbacks->create_thread_cb;
     mtk_callbacks.request_utc_time_cb = callbacks->request_utc_time_cb;
+    /*
+     * The blob binds Unix sockets at fixed paths without removing stale ones first. Its worker
+     * thread exits when bind fails with EADDRINUSE, and init() then waits forever for it:
+     * system_server's watchdog kills it every minute (black screen). On Oreo the HAL lives in
+     * the gnss service, which outlives system_server, so a file from an earlier run is always
+     * there. init.mt6572.rc also removes them at boot: one left by system (KitKat, Nougat) in
+     * sticky /data/misc cannot be removed by the gps user.
+     */
+    for (size_t i = 0; i < sizeof(hal_sockets) / sizeof(hal_sockets[0]); i++) {
+        if (unlink(hal_sockets[i]) && errno != ENOENT)
+            ALOGW("unlink %s: %s", hal_sockets[i], strerror(errno));
+    }
     int ret = real_iface->init((GpsCallbacks *)&mtk_callbacks);
     ALOGI("init: %d", ret);
     return ret;
