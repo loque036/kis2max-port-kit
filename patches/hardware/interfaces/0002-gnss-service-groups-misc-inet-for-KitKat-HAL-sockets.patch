@@ -1,0 +1,26 @@
+From c625686bc858d22a88d61b435c21c5f52b9000d1 Mon Sep 17 00:00:00 2001
+From: loque036 <30961953+loque036@users.noreply.github.com>
+Date: Wed, 16 Dec 2026 22:46:47 +0100
+Subject: [PATCH] gnss: give the service the misc and inet groups
+
+The KitKat MediaTek GPS HAL creates a Unix socket in /data/misc (system:misc 1771), which the gps user cannot do without the misc group; its worker thread then exits and init() hangs system_server. KitKat and Nougat ran the HAL inside system_server as system.
+
+kis2max-patch: hardware/interfaces/0002-gnss-service-groups-misc-inet-for-KitKat-HAL-sockets.patch
+Change-Id: I532e95a44459f14bb0332280a020f27699ccd160
+---
+ gnss/1.0/default/android.hardware.gnss@1.0-service.rc | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/gnss/1.0/default/android.hardware.gnss@1.0-service.rc b/gnss/1.0/default/android.hardware.gnss@1.0-service.rc
+index e629955..7deca68 100644
+--- a/gnss/1.0/default/android.hardware.gnss@1.0-service.rc
++++ b/gnss/1.0/default/android.hardware.gnss@1.0-service.rc
+@@ -1,4 +1,4 @@
+ service gnss_service /vendor/bin/hw/android.hardware.gnss@1.0-service
+     class hal
+     user gps
+-    group system gps radio
++    group system gps radio misc inet
+-- 
+2.43.0
+
