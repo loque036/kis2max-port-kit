@@ -1,0 +1,29 @@
+From 5c9817a9eb548b034cc68c00447457414dcfb1bb Mon Sep 17 00:00:00 2001
+From: loque036 <30961953+loque036@users.noreply.github.com>
+Date: Thu, 17 Dec 2026 12:39:14 +0100
+Subject: [PATCH] bluetooth: give the service the nvram group
+
+MediaTek's Bluetooth driver library reads the chip calibration and BD address from /data/nvram (group nvram). Without the group it gets EACCES and uses defaults.
+
+kis2max-patch: hardware/interfaces/0004-bluetooth-service-group-nvram-for-MediaTek-BT-NVRAM.patch
+Change-Id: I6ef75d4afe6329ab6be353cd14507c2d167a6c8f
+---
+ bluetooth/1.0/default/android.hardware.bluetooth@1.0-service.rc | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/bluetooth/1.0/default/android.hardware.bluetooth@1.0-service.rc b/bluetooth/1.0/default/android.hardware.bluetooth@1.0-service.rc
+index 47cc13e..3919c1d 100644
+--- a/bluetooth/1.0/default/android.hardware.bluetooth@1.0-service.rc
++++ b/bluetooth/1.0/default/android.hardware.bluetooth@1.0-service.rc
+@@ -1,7 +1,7 @@
+ service bluetooth-1-0 /vendor/bin/hw/android.hardware.bluetooth@1.0-service
+     class hal
+     user bluetooth
+-    group bluetooth
++    group bluetooth nvram
+     writepid /dev/stune/foreground/tasks
+ 
+ on property:vts.native_server.on=1 && property:ro.build.type=userdebug
+-- 
+2.43.0
+
