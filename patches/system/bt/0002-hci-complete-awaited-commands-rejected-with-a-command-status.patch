@@ -1,0 +1,55 @@
+From b55ff761103725e8765340ddef10916f5874cc3c Mon Sep 17 00:00:00 2001
+From: loque036 <30961953+loque036@users.noreply.github.com>
+Date: Thu, 17 Dec 2026 13:14:38 +0100
+Subject: [PATCH] hci: complete awaited commands that are rejected with a
+ Command Status
+
+The MediaTek MT6572 combo chip answers the vendor LE Get Vendor Capabilities command (0xfd53) with a Command Status error instead of a Command Complete. Nothing readied the awaiting future and Bluetooth startup hung until the enable timeout. Complete it with an equivalent Command Complete carrying the error status, which the offload-features parser already treats as not supported.
+
+kis2max-patch: system/bt/0002-hci-complete-awaited-commands-rejected-with-a-command-status.patch
+Change-Id: I491de1df00b2d4e43608accf66abed2f80bf323e
+---
+ hci/src/hci_layer.cc | 25 ++++++++++++++++++++++++-
+ 1 file changed, 24 insertions(+), 1 deletion(-)
+
+diff --git a/hci/src/hci_layer.cc b/hci/src/hci_layer.cc
+index 3641645..cd0d88c 100644
+--- a/hci/src/hci_layer.cc
++++ b/hci/src/hci_layer.cc
+@@ -590,9 +590,32 @@ static bool filter_incoming_event(BT_HDR* packet) {
+           __func__, opcode);
+     } else {
+       update_command_response_timer();
+-      if (wait_entry->status_callback)
++      if (wait_entry->status_callback) {
+         wait_entry->status_callback(status, wait_entry->command,
+                                     wait_entry->context);
++      } else if (wait_entry->complete_future && status != HCI_SUCCESS) {
++        // An awaited command was rejected with a Command Status instead of
++        // completing (MediaTek MT6572 answers the vendor LE Get Vendor
++        // Capabilities command 0xfd53 this way). Nothing would ever ready the
++        // future and Bluetooth startup hung until the enable timeout: complete
++        // it with an equivalent Command Complete carrying the error status.
++        BT_HDR* complete =
++            (BT_HDR*)buffer_allocator->alloc(BT_HDR_SIZE + 6);
++        complete->event = MSG_HC_TO_STACK_HCI_EVT;
++        complete->offset = 0;
++        complete->len = 6;
++        complete->layer_specific = 0;
++        uint8_t* out = complete->data;
++        UINT8_TO_STREAM(out, HCI_COMMAND_COMPLETE_EVT);
++        UINT8_TO_STREAM(out, 4);
++        UINT8_TO_STREAM(out, credits);
++        UINT16_TO_STREAM(out, opcode);
++        UINT8_TO_STREAM(out, status);
++        LOG_WARN(LOG_TAG,
++                 "%s: awaited command 0x%04x rejected with status 0x%02x",
++                 __func__, opcode, status);
++        future_ready(wait_entry->complete_future, complete);
++      }
+     }
+ 
+     goto intercepted;
+-- 
+2.43.0
+

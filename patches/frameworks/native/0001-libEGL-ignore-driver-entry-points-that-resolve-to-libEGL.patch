@@ -1,0 +1,58 @@
+From 4a58f6383cd8ee0fb1bcfadc8d5f827a67f7f8b8 Mon Sep 17 00:00:00 2001
+From: loque036 <30961953+loque036@users.noreply.github.com>
+Date: Thu, 17 Dec 2026 12:52:03 +0100
+Subject: [PATCH] libEGL: ignore driver entry points that resolve back to
+ libEGL
+
+dlsym() on the driver handle also searches its dependencies, and old drivers' eglGetProcAddress() may fall back to a global lookup. The KitKat Mali driver depends on libgui, which depends on libEGL, so eglSwapBuffersWithDamageKHR (which the driver lacks) resolved to libEGL's own wrapper: libEGL called itself with the driver's surface handle, every app swap failed with EGL_BAD_SURFACE and only the wallpaper was drawn.
+
+kis2max-patch: frameworks/native/0001-libEGL-ignore-driver-entry-points-that-resolve-to-libEGL.patch
+Change-Id: I0cafb7c2e9da4ca7d22613932e7bd8966c53c476
+---
+ opengl/libs/EGL/Loader.cpp | 20 ++++++++++++++++++++
+ 1 file changed, 20 insertions(+)
+
+diff --git a/opengl/libs/EGL/Loader.cpp b/opengl/libs/EGL/Loader.cpp
+index 371239d..5e1e084 100644
+--- a/opengl/libs/EGL/Loader.cpp
++++ b/opengl/libs/EGL/Loader.cpp
+@@ -42,6 +42,20 @@ extern "C" {
+ 
+ // ----------------------------------------------------------------------------
+ namespace android {
++
++// dlsym() on the driver handle also searches the driver's dependencies, and an
++// old driver's eglGetProcAddress() may fall back to a global lookup. A KitKat
++// Mali driver depends on libgui, which depends on this library, so an entry
++// point the driver lacks (eglSwapBuffersWithDamageKHR) resolved to our own
++// wrapper. We then called ourselves with the driver's surface handle: every
++// app swap failed with EGL_BAD_SURFACE and only the wallpaper was drawn.
++static bool isOwnEntryPoint(void* f) {
++    if (!f) return false;
++    Dl_info self, info;
++    if (!dladdr((void*)&isOwnEntryPoint, &self) || !dladdr(f, &info)) return false;
++    return self.dli_fbase == info.dli_fbase;
++}
++
+ // ----------------------------------------------------------------------------
+ 
+ 
+@@ -505,9 +519,15 @@ void *Loader::load_driver(const char* kind,
+             char const * name = *api;
+             __eglMustCastToProperFunctionPointerType f =
+                 (__eglMustCastToProperFunctionPointerType)dlsym(dso, name);
++            if (isOwnEntryPoint((void*)f)) {
++                f = NULL;
++            }
+             if (f == NULL) {
+                 // couldn't find the entry-point, use eglGetProcAddress()
+                 f = getProcAddress(name);
++                if (isOwnEntryPoint((void*)f)) {
++                    f = NULL;
++                }
+                 if (f == NULL) {
+                     f = (__eglMustCastToProperFunctionPointerType)0;
+                 }
+-- 
+2.43.0
+

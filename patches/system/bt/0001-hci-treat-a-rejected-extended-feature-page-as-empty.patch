@@ -1,0 +1,50 @@
+From 5d694447987e3d1a903069407bbbbadda7ff5f98 Mon Sep 17 00:00:00 2001
+From: loque036 <30961953+loque036@users.noreply.github.com>
+Date: Thu, 17 Dec 2026 12:52:48 +0100
+Subject: [PATCH] hci: treat a rejected extended feature page as empty
+
+The MediaTek MT6572 combo chip only has feature page 0 and rejects a request for page 1 with an error status. The controller module asks for page 1 anyway once it has enabled LE host support, and the parser aborted the Bluetooth process on the error.
+
+kis2max-patch: system/bt/0001-hci-treat-a-rejected-extended-feature-page-as-empty.patch
+Change-Id: Ibc3aae8c7ba9ffe7684892faefce7f8d2b5943fe
+---
+ hci/src/hci_packet_parser.cc | 16 ++++++++++++++++
+ 1 file changed, 16 insertions(+)
+
+diff --git a/hci/src/hci_packet_parser.cc b/hci/src/hci_packet_parser.cc
+index a6b61f0..e186237 100644
+--- a/hci/src/hci_packet_parser.cc
++++ b/hci/src/hci_packet_parser.cc
+@@ -20,6 +20,8 @@
+ 
+ #include "hci_packet_parser.h"
+ 
++#include <string.h>
++
+ #include <base/logging.h>
+ 
+ #include "buffer_allocator.h"
+@@ -128,6 +130,20 @@ static void parse_read_local_extended_features_response(
+   uint8_t* stream = read_command_complete_header(
+       response, HCI_READ_LOCAL_EXT_FEATURES,
+       2 + sizeof(bt_device_features_t) /* bytes after */);
++  if (stream == NULL && *page_number_ptr > 0 &&
++      *page_number_ptr < feature_pages_count) {
++    // Some controllers (MediaTek MT6572 combo) only have page 0 and reject a
++    // request for page 1 with an error status. The stack asks for page 1
++    // anyway once it has enabled LE host support. Treat the page as empty and
++    // stop asking for more instead of aborting the whole Bluetooth process.
++    LOG_WARN(LOG_TAG, "%s: controller rejected feature page %d; treating it as empty",
++             __func__, *page_number_ptr);
++    memset(feature_pages[*page_number_ptr].as_array, 0,
++           sizeof(bt_device_features_t));
++    *max_page_number_ptr = *page_number_ptr;
++    buffer_allocator->free(response);
++    return;
++  }
+   CHECK(stream != NULL);
+ 
+   STREAM_TO_UINT8(*page_number_ptr, stream);
+-- 
+2.43.0
+
