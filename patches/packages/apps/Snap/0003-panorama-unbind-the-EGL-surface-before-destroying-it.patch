@@ -1,0 +1,28 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: loque036 <30961953+loque036@users.noreply.github.com>
+Date: Wed, 23 Dec 2026 23:15:00 +0100
+Subject: [PATCH] panorama: unbind the EGL surface before destroying it
+
+The renderer destroyed its surface while it was still current, so the driver tore it down inside
+eglMakeCurrent. The MT6572 Mali driver crashes there (null pointer) when no frame was drawn yet,
+which closed the camera when leaving panorama right after opening it.
+
+kis2max-patch: packages/apps/Snap/0003-panorama-unbind-the-EGL-surface-before-destroying-it.patch
+---
+--- a/src/com/android/camera/SurfaceTextureRenderer.java
++++ b/src/com/android/camera/SurfaceTextureRenderer.java
+@@ -96,10 +96,12 @@ public class SurfaceTextureRenderer {
+         mEglHandler.post(new Runnable() {
+             @Override
+             public void run() {
+-                mEgl.eglDestroySurface(mEglDisplay, mEglSurface);
+-                mEgl.eglDestroyContext(mEglDisplay, mEglContext);
++                // Unbind first: old Mali drivers crash in eglMakeCurrent when the current
++                // surface has already been destroyed.
+                 mEgl.eglMakeCurrent(mEglDisplay, EGL10.EGL_NO_SURFACE, EGL10.EGL_NO_SURFACE,
+                         EGL10.EGL_NO_CONTEXT);
++                mEgl.eglDestroySurface(mEglDisplay, mEglSurface);
++                mEgl.eglDestroyContext(mEglDisplay, mEglContext);
+                 mEgl.eglTerminate(mEglDisplay);
+                 mEglSurface = null;
+                 mEglContext = null;
