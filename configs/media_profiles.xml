@@ -115,7 +115,7 @@
                    sampleRate="8000"
                    channels="1" />
         </EncoderProfile>
-        <!-- Snap maps 640x480 to the CAF "vga" quality, not to "480p". -->
+        <!-- 8.1 has no "vga" quality: Snap is patched to use this one for 640x480. -->
         <EncoderProfile quality="480p" fileFormat="mp4" duration="30">
             <Video codec="h264"
                    bitRate="6000000"
