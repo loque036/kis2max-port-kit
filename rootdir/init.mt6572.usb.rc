@@ -4,6 +4,11 @@ on init
     setprop sys.usb.vid 17EF
     write /sys/class/android_usb/android0/iSerial $ro.serialno
     write /sys/class/android_usb/android0/idVendor $sys.usb.vid
+# 8.1's adbd only speaks FunctionFS (no /dev/android_adb): the kernel then maps "adb" to its ffs function
+    mkdir /dev/usb-ffs 0770 shell shell
+    mkdir /dev/usb-ffs/adb 0770 shell shell
+    mount functionfs adb /dev/usb-ffs/adb uid=2000,gid=2000
+    write /sys/class/android_usb/android0/f_ffs/aliases adb
 
 on charger
     write /sys/class/android_usb/android0/enable 1
