@@ -213,6 +213,9 @@ PRODUCT_PACKAGES += \
     android.hardware.light@2.0-service \
     android.hardware.power@1.0-impl \
     android.hardware.power@1.0-service \
+    android.hardware.sensors@1.0-impl \
+    android.hardware.sensors@1.0-service \
+    sensors.mt6572 \
     android.hardware.vibrator@1.0-impl \
     android.hardware.vibrator@1.0-service \
     vibrator.default \
