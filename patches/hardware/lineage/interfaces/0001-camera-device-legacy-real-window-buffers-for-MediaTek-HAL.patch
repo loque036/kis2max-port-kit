@@ -179,3 +179,17 @@ index a8879d4..bcda437 100644
      } mHalPreviewWindow;
  
      // gating access to mDevice, mInitFail, mDisconnected
+diff --git a/camera/provider/2.4-legacy/Android.bp b/camera/provider/2.4-legacy/Android.bp
+index e95ad89..4e1fbc3 100644
+--- a/camera/provider/2.4-legacy/Android.bp
++++ b/camera/provider/2.4-legacy/Android.bp
+@@ -22,5 +22,8 @@ cc_library_shared {
+     ],
+     static_libs: [
+         "android.hardware.camera.common@1.0-helper"
+-    ]
++    ],
++    header_libs: [
++        "libnativebase_headers",
++    ],
+ }
