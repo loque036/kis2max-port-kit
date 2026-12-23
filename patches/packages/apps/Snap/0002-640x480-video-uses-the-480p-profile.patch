@@ -1,0 +1,23 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: loque036 <30961953+loque036@users.noreply.github.com>
+Date: Wed, 23 Dec 2026 02:20:00 +0100
+Subject: [PATCH] 640x480 video uses the 480p profile when there is no VGA one
+
+Android 8.1 has no VGA camcorder quality, so cameras whose video size is 640x480 lost it.
+
+kis2max-patch: packages/apps/Snap/0002-640x480-video-uses-the-480p-profile.patch
+---
+--- a/src/com/android/camera/CameraSettings.java
++++ b/src/com/android/camera/CameraSettings.java
+@@ -337,6 +337,8 @@
+         VIDEO_QUALITY_TABLE.put("720x480",   CamcorderProfile.QUALITY_480P);
+         if ( CamcorderProfileWrapper.QUALITY_VGA != -1 ) {
+             VIDEO_QUALITY_TABLE.put("640x480", CamcorderProfileWrapper.QUALITY_VGA);
++        } else {
++            VIDEO_QUALITY_TABLE.put("640x480", CamcorderProfile.QUALITY_480P);
+         }
+         VIDEO_QUALITY_TABLE.put("352x288",   CamcorderProfile.QUALITY_CIF);
+         VIDEO_QUALITY_TABLE.put("320x240",   CamcorderProfile.QUALITY_QVGA);
+-- 
+2.55.0
+

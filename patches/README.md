@@ -21,6 +21,7 @@ LineageOS, missing years of security fixes, and mixing them with current Lineage
 | frameworks/av | 0005 (8.1) CameraClient maps MediaTek's extended shutter and JPEG messages to the AOSP ones | ours |
 | hardware/interfaces | 0005 (8.1) the camera provider gets the groups the KitKat media server had, for the stock camera HAL | ours |
 | hardware/interfaces | 0006 (8.1) the sensors service gets the input group: the stock KitKat sensors HAL reads /dev/input | ours |
+| packages/apps/Snap | 0002 (8.1) 640x480 video uses the 480p profile: 8.1 has no VGA quality | ours |
 | frameworks/native | 0001 MediaTek: Fix Graphics | commit 9e109b3a |
 | frameworks/opt/telephony | 0001-0004 (fake ICCID, 2G/3G switch, carrier name, USSD) | commits |
 | system/core | 0001-0009 (battery voltage, MTK mkbootimg, permissive init, MTK serial, old-kernel fixes, log noise) | commits |
