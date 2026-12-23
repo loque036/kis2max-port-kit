@@ -17,4 +17,5 @@
 
 # zram swap: init sizes, formats and enables it (swapon_all in init.mt6572.rc). The stock kernel
 # uses its own 384 MB once any size is written.
-/dev/block/zram0    none            swap    defaults							zramsize=268435456
+# max_comp_streams=-1: the 3.4 zram driver has no such file and Android 8.1 gives up without it.
+/dev/block/zram0    none            swap    defaults							zramsize=268435456,max_comp_streams=-1
