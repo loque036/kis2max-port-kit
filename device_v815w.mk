@@ -115,7 +115,8 @@ PRODUCT_COPY_FILES += \
 
 # Camera
 PRODUCT_PACKAGES += \
-    Snap
+    Snap \
+    libmtk_camera
 
 # Charger
 PRODUCT_PACKAGES += \

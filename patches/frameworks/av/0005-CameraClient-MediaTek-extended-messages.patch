@@ -1,0 +1,69 @@
+From eb46e1b17b54bc4d59372460d93f74be1d2c3821 Mon Sep 17 00:00:00 2001
+From: loque036 <30961953+loque036@users.noreply.github.com>
+Date: Wed, 23 Dec 2026 01:32:34 +0100
+Subject: [PATCH] CameraClient: MediaTek shutter and compressed image messages
+
+The KitKat MediaTek HAL can send the shutter and the JPEG as MediaTek extended messages. Map them to the AOSP ones and drop the rest.
+
+kis2max-patch: frameworks/av/0005-CameraClient-MediaTek-extended-messages.patch
+---
+ .../libcameraservice/api1/CameraClient.cpp    | 29 +++++++++++++++++++
+ 1 file changed, 29 insertions(+)
+
+diff --git a/services/camera/libcameraservice/api1/CameraClient.cpp b/services/camera/libcameraservice/api1/CameraClient.cpp
+index 48757ac..02ae683 100644
+--- a/services/camera/libcameraservice/api1/CameraClient.cpp
++++ b/services/camera/libcameraservice/api1/CameraClient.cpp
+@@ -19,6 +19,8 @@
+ 
+ #include <cutils/atomic.h>
+ #include <cutils/properties.h>
++#include <binder/MemoryBase.h>
++#include <sys/mman.h>
+ #include <gui/Surface.h>
+ #include <media/hardware/HardwareAPI.h>
+ 
+@@ -855,6 +857,13 @@ void CameraClient::notifyCallback(int32_t msgType, int32_t ext1,
+         int32_t ext2, void* user) {
+     LOG2("notifyCallback(%d)", msgType);
+ 
++#ifdef MTK_HARDWARE
++    if (msgType == 0x40000000) { // MTK_CAMERA_MSG_EXT_NOTIFY
++        if (ext1 != 0x11) return; // only MTK_CAMERA_MSG_EXT_NOTIFY_SHUTTER has an AOSP equivalent
++        msgType = CAMERA_MSG_SHUTTER;
++    }
++#endif
++
+     sp<CameraClient> client = getClientFromCookie(user);
+     if (client.get() == nullptr) return;
+ 
+@@ -878,6 +887,26 @@ void CameraClient::dataCallback(int32_t msgType,
+     sp<CameraClient> client = getClientFromCookie(user);
+     if (client.get() == nullptr) return;
+ 
++#ifdef MTK_HARDWARE
++    if (static_cast<uint32_t>(msgType) == 0x80000000u) { // MTK_CAMERA_MSG_EXT_DATA
++        // Payload: uint32_t extMsgType, then for a compressed image uint32_t shot index + the JPEG.
++        const size_t kHeaderSize = 2 * sizeof(uint32_t);
++        ssize_t offset = 0;
++        size_t size = 0;
++        sp<IMemoryHeap> heap;
++        if (dataPtr != 0) heap = dataPtr->getMemory(&offset, &size);
++        if (heap == 0 || heap->base() == nullptr || heap->base() == MAP_FAILED ||
++                size <= kHeaderSize) return;
++        uint32_t extMsgType = 0;
++        memcpy(&extMsgType, static_cast<uint8_t*>(heap->base()) + offset, sizeof(extMsgType));
++        if (extMsgType != 0x10) return; // MTK_CAMERA_MSG_EXT_DATA_COMPRESSED_IMAGE
++        if (!client->lockIfMessageWanted(CAMERA_MSG_COMPRESSED_IMAGE)) return;
++        client->handleCompressedPicture(
++                new MemoryBase(heap, offset + kHeaderSize, size - kHeaderSize));
++        return;
++    }
++#endif
++
+     if (!client->lockIfMessageWanted(msgType)) return;
+     if (dataPtr == 0 && metadata == NULL) {
+         ALOGE("Null data returned in data callback");
+-- 
+2.55.0.windows.5
+

@@ -28,7 +28,17 @@ DONT_DEXPREOPT_PREBUILTS := true
 # MTK KitKat blob shims. 8.1 no longer applies TARGET_LDPRELOAD (and LD_PRELOAD is dropped for
 # AT_SECURE services), so the linker loads each shim next to the blob that needs it.
 # Generated from the undefined symbols of the built system that libxlog/libmtk_symbols provide.
+# libmtkjpeg: the stock camera libraries need MediaTek's libjpeg build. With the platform libjpeg
+# jpeg_CreateCompress fails its struct size check and libjpeg calls exit() while taking a photo.
 TARGET_LD_SHIM_LIBS := \
+    /system/lib/hw/camera.default.so|libmtk_camera.so \
+    /system/lib/libcam.camadapter.so|libmtk_camera.so \
+    /system/lib/libcam.client.so|libmtk_camera.so \
+    /system/lib/libcam.device1.so|libmtk_camera.so \
+    /system/lib/libcam.paramsmgr.so|libmtk_camera.so \
+    /system/lib/libcam.utils.so|libmtk_camera.so \
+    /system/lib/libcam.camadapter.so|libmtkjpeg.so \
+    /system/lib/libcam.camshot.so|libmtkjpeg.so \
     /system/bin/emcsmdlogger|libxlog.so \
     /system/bin/mtk_agpsd|libmtk_symbols.so \
     /system/bin/mtk_agpsd|libxlog.so \

@@ -1,0 +1,28 @@
+From 1b953b76e451bd1266379cf030d86554f7578a5b Mon Sep 17 00:00:00 2001
+From: loque036 <30961953+loque036@users.noreply.github.com>
+Date: Wed, 23 Dec 2026 01:32:49 +0100
+Subject: [PATCH] camera provider: groups for the MediaTek KitKat HAL
+
+The stock camera HAL opens nodes owned by media and system (/dev/MTK_SMI and others) and reads its calibration in /data/nvram, as the KitKat media server could.
+
+kis2max-patch: hardware/interfaces/0005-camera-provider-groups-for-MediaTek-HAL.patch
+---
+ .../2.4/default/android.hardware.camera.provider@2.4-service.rc | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/camera/provider/2.4/default/android.hardware.camera.provider@2.4-service.rc b/camera/provider/2.4/default/android.hardware.camera.provider@2.4-service.rc
+index 2bf309b..f26551e 100644
+--- a/camera/provider/2.4/default/android.hardware.camera.provider@2.4-service.rc
++++ b/camera/provider/2.4/default/android.hardware.camera.provider@2.4-service.rc
+@@ -1,7 +1,7 @@
+ service camera-provider-2-4 /vendor/bin/hw/android.hardware.camera.provider@2.4-service
+     class hal
+     user cameraserver
+-    group audio camera input drmrpc
++    group audio camera input drmrpc media system graphics sdcard_rw nvram
+     ioprio rt 4
+     capabilities SYS_NICE
+     writepid /dev/cpuset/camera-daemon/tasks /dev/stune/top-app/tasks
+-- 
+2.55.0.windows.5
+
