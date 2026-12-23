@@ -225,6 +225,8 @@ static void load_stock(void)
         switch (s->type) {
         case SENSOR_TYPE_ACCELEROMETER:
             s->stringType = SENSOR_STRING_TYPE_ACCELEROMETER;
+            if (s->minDelay <= 0) /* 0 would mean "reports on change" */
+                s->minDelay = 10000;
             break;
         case SENSOR_TYPE_LIGHT:
             s->stringType = SENSOR_STRING_TYPE_LIGHT;
