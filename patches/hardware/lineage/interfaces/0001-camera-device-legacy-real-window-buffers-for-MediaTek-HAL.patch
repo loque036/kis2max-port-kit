@@ -1,0 +1,181 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: loque036 <30961953+loque036@users.noreply.github.com>
+Date: Wed, 23 Dec 2026 05:36:15 +0100
+Subject: [PATCH] camera.device@1.0-legacy: real window buffers for the MediaTek HAL
+
+The KitKat HAL (libcam.client, StreamImgBuf) treats the buffer_handle_t* from dequeue_buffer as the handle field of an ANativeWindowBuffer: it steps back to the start of the object, takes a reference and reads the size. The service handed out bare handles, so the preview thread called a null incRef. Also refuse unknown buffers instead of aborting.
+
+kis2max-patch: hardware/lineage/interfaces/0001-camera-device-legacy-real-window-buffers-for-MediaTek-HAL.patch
+---
+diff --git a/camera/device/1.0-legacy/Android.bp b/camera/device/1.0-legacy/Android.bp
+index 6b71a74..94bff28 100644
+--- a/camera/device/1.0-legacy/Android.bp
++++ b/camera/device/1.0-legacy/Android.bp
+@@ -26,6 +26,9 @@ cc_library_shared {
+     static_libs: [
+         "android.hardware.camera.common@1.0-helper"
+     ],
++    header_libs: [
++        "libnativebase_headers",
++    ],
+     include_dirs: [
+         "frameworks/native/include/media/openmax"
+     ],
+diff --git a/camera/device/1.0-legacy/CameraDevice.cpp b/camera/device/1.0-legacy/CameraDevice.cpp
+index 7140ee8..bedf666 100644
+--- a/camera/device/1.0-legacy/CameraDevice.cpp
++++ b/camera/device/1.0-legacy/CameraDevice.cpp
+@@ -137,10 +137,47 @@ void CameraDevice::setConnectionStatus(bool connected) {
+     return;
+ }
+ 
++#ifndef __LP64__
++static_assert(offsetof(ANativeWindowBuffer, width) == 32 && offsetof(ANativeWindowBuffer, stride) == 40 &&
++        offsetof(ANativeWindowBuffer, handle) == 60, "not the layout the KitKat HAL expects");
++#endif
++
++CameraDevice::PreviewBuffer::PreviewBuffer(buffer_handle_t h, int w, int ht, int strd, int fmt) :
++        mRefs(0) {
++    common.incRef = [](android_native_base_t* base) {
++        static_cast<PreviewBuffer*>(reinterpret_cast<ANativeWindowBuffer*>(base))->incStrong(base);
++    };
++    common.decRef = [](android_native_base_t* base) {
++        static_cast<PreviewBuffer*>(reinterpret_cast<ANativeWindowBuffer*>(base))->decStrong(base);
++    };
++    width = w;
++    height = ht;
++    stride = strd;
++    format = fmt;
++    usage_deprecated = 0;
++    layerCount = 1;
++    reserved[0] = nullptr;
++    handle = h;
++    usage = 0;
++    memset(reserved_proc, 0, sizeof(reserved_proc));
++}
++
++bool CameraDevice::CameraPreviewWindow::getBufferId(buffer_handle_t* buffer, uint64_t* id) {
++    Mutex::Autolock _l(mLock);
++    auto it = mBufferIdMap.find(buffer);
++    if (it == mBufferIdMap.end()) {
++        ALOGE("%s: unknown preview buffer %p", __FUNCTION__, buffer);
++        return false;
++    }
++    *id = it->second;
++    return true;
++}
++
+ void CameraDevice::CameraPreviewWindow::cleanUpCirculatingBuffers() {
+     Mutex::Autolock _l(mLock);
+-    for (auto pair : mCirculatingBuffers) {
+-        sHandleImporter.freeBuffer(pair.second);
++    for (auto& pair : mCirculatingBuffers) {
++        sHandleImporter.freeBuffer(pair.second->handle);
++        pair.second->handle = nullptr; // the HAL may still hold the object
+     }
+     mCirculatingBuffers.clear();
+     mBufferIdMap.clear();
+@@ -173,11 +210,13 @@ int CameraDevice::sDequeueBuffer(struct preview_stream_ops* w,
+                         s = Status::INTERNAL_ERROR;
+                         return;
+                     } else {
+-                        object->mCirculatingBuffers[bufferId] = importedBuf;
+-                        object->mBufferIdMap[&(object->mCirculatingBuffers[bufferId])] = bufferId;
++                        sp<PreviewBuffer> pb = new PreviewBuffer(importedBuf, object->mWidth,
++                                object->mHeight, strd, object->mFormat);
++                        object->mCirculatingBuffers[bufferId] = pb;
++                        object->mBufferIdMap[&pb->handle] = bufferId;
+                     }
+                 }
+-                *buffer = &(object->mCirculatingBuffers[bufferId]);
++                *buffer = &(object->mCirculatingBuffers[bufferId]->handle);
+                 *stride = strd;
+             }
+         });
+@@ -194,7 +233,10 @@ int CameraDevice::sEnqueueBuffer(struct preview_stream_ops* w, buffer_handle_t*
+         ALOGE("%s: camera HAL calling preview ops while there is no preview window!", __FUNCTION__);
+         return INVALID_OPERATION;
+     }
+-    uint64_t bufferId = object->mBufferIdMap.at(buffer);
++    uint64_t bufferId;
++    if (!object->getBufferId(buffer, &bufferId)) {
++        return BAD_VALUE;
++    }
+     return getStatusT(object->mPreviewCallback->enqueueBuffer(bufferId));
+ }
+ 
+@@ -204,7 +246,10 @@ int CameraDevice::sCancelBuffer(struct preview_stream_ops* w, buffer_handle_t* b
+         ALOGE("%s: camera HAL calling preview ops while there is no preview window!", __FUNCTION__);
+         return INVALID_OPERATION;
+     }
+-    uint64_t bufferId = object->mBufferIdMap.at(buffer);
++    uint64_t bufferId;
++    if (!object->getBufferId(buffer, &bufferId)) {
++        return BAD_VALUE;
++    }
+     return getStatusT(object->mPreviewCallback->cancelBuffer(bufferId));
+ }
+ 
+@@ -228,6 +273,9 @@ int CameraDevice::sSetBuffersGeometry(struct preview_stream_ops* w,
+     }
+ 
+     object->cleanUpCirculatingBuffers();
++    object->mWidth = width;
++    object->mHeight = height;
++    object->mFormat = format;
+     return getStatusT(
+             object->mPreviewCallback->setBuffersGeometry(width, height, (PixelFormat) format));
+ }
+diff --git a/camera/device/1.0-legacy/CameraDevice_1_0.h b/camera/device/1.0-legacy/CameraDevice_1_0.h
+index a8879d4..bcda437 100644
+--- a/camera/device/1.0-legacy/CameraDevice_1_0.h
++++ b/camera/device/1.0-legacy/CameraDevice_1_0.h
+@@ -17,12 +17,15 @@
+ #ifndef ANDROID_HARDWARE_CAMERA_DEVICE_V1_0_CAMERADEVICE_H
+ #define ANDROID_HARDWARE_CAMERA_DEVICE_V1_0_CAMERADEVICE_H
+ 
++#include <atomic>
+ #include <unordered_map>
+ #include "utils/Mutex.h"
+ #include "utils/SortedVector.h"
+ #include "CameraModule.h"
+ #include "HandleImporter.h"
+ 
++#include <nativebase/nativebase.h>
++
+ #include <android/hardware/camera/device/1.0/ICameraDevice.h>
+ #include <android/hidl/allocator/1.0/IAllocator.h>
+ #include <android/hidl/memory/1.0/IMemory.h>
+@@ -141,15 +144,31 @@ private:
+ 
+     camera_device_t* mDevice = nullptr;
+ 
++    // The MediaTek KitKat HAL takes the buffer_handle_t* of a preview buffer for the handle field of
++    // an ANativeWindowBuffer: it reads the size next to it and keeps a reference to the whole object.
++    struct PreviewBuffer : public ANativeWindowBuffer {
++        PreviewBuffer(buffer_handle_t h, int w, int ht, int strd, int fmt);
++        void incStrong(const void* /*id*/) const { mRefs.fetch_add(1, std::memory_order_relaxed); }
++        void decStrong(const void* /*id*/) const {
++            if (mRefs.fetch_sub(1, std::memory_order_acq_rel) == 1) delete this;
++        }
++    private:
++        ~PreviewBuffer() {}
++        mutable std::atomic<int32_t> mRefs;
++    };
++
+     void initHalPreviewWindow();
+     struct CameraPreviewWindow : public preview_stream_ops {
+         // Called when we expect buffer will be re-allocated
+         void cleanUpCirculatingBuffers();
++        // False if the HAL returns a buffer that is no longer ours
++        bool getBufferId(buffer_handle_t* buffer, uint64_t* id);
+ 
+         Mutex mLock;
+         sp<ICameraDevicePreviewCallback> mPreviewCallback = nullptr;
+-        std::unordered_map<uint64_t, buffer_handle_t> mCirculatingBuffers;
++        std::unordered_map<uint64_t, sp<PreviewBuffer>> mCirculatingBuffers;
+         std::unordered_map<buffer_handle_t*, uint64_t> mBufferIdMap;
++        int mWidth = 0, mHeight = 0, mFormat = 0;
+     } mHalPreviewWindow;
+ 
+     // gating access to mDevice, mInitFail, mDisconnected
