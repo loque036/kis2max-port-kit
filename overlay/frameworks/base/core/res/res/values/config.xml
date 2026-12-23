@@ -137,4 +137,28 @@
     <bool name="config_dozeAfterScreenOff">true</bool>
     <bool name="config_powerDecoupleInteractiveModeFromDisplay">true</bool>
 
+    <!-- Automatic brightness from the light sensor (lux levels, then N+1 backlight values) -->
+    <bool name="config_automatic_brightness_available">true</bool>
+    <integer-array name="config_autoBrightnessLevels">
+        <item>10</item>
+        <item>40</item>
+        <item>100</item>
+        <item>325</item>
+        <item>600</item>
+        <item>1280</item>
+        <item>2600</item>
+        <item>5800</item>
+    </integer-array>
+    <integer-array name="config_autoBrightnessLcdBacklightValues">
+        <item>25</item>
+        <item>40</item>
+        <item>60</item>
+        <item>80</item>
+        <item>105</item>
+        <item>135</item>
+        <item>175</item>
+        <item>220</item>
+        <item>255</item>
+    </integer-array>
+
 </resources>
