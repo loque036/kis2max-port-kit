@@ -5,6 +5,9 @@ import /init.modem.rc
 on early-init
     mount debugfs /sys/kernel/debug /sys/kernel/debug
     setprop ro.mtk.hardware mt6572
+    # The bootloader does not pass androidboot.hardware. Vold finds /fstab.mt6572 by this name;
+    # without it there is no internal storage and no SD card.
+    setprop ro.boot.hardware mt6572
     write /sys/class/leds/lcd-backlight/trigger "backlight"
 
 on init
