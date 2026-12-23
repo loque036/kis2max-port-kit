@@ -1,0 +1,30 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: loque036 <30961953+loque036@users.noreply.github.com>
+Date: Wed, 23 Dec 2026 23:50:00 +0100
+Subject: [PATCH] CameraClient: drop focus messages while stopping the preview
+
+stopPreview() holds mLock while the MediaTek HAL waits for its autofocus thread, and that thread
+waits for mLock to deliver a focus message. The camera then hangs until a reboot.
+
+kis2max-patch: frameworks/av/0006-CameraClient-drop-focus-messages-while-stopping-the-preview.patch
+---
+diff --git a/services/camera/libcameraservice/api1/CameraClient.cpp b/services/camera/libcameraservice/api1/CameraClient.cpp
+index 7d5143d..3a2e826 100644
+--- a/services/camera/libcameraservice/api1/CameraClient.cpp
++++ b/services/camera/libcameraservice/api1/CameraClient.cpp
+@@ -465,7 +465,15 @@ void CameraClient::stopPreview() {
+ 
+ 
+     disableMsgType(CAMERA_MSG_PREVIEW_FRAME);
++
++    // The MediaTek HAL waits in stopPreview() for its autofocus thread. If that thread is
++    // delivering a focus message, it waits in lockIfMessageWanted() for mLock, which we hold.
++    // Drop focus messages until the preview has stopped.
++    const int32_t focusMsgs = mMsgEnabled & (CAMERA_MSG_FOCUS | CAMERA_MSG_FOCUS_MOVE);
++    android_atomic_and(~focusMsgs, &mMsgEnabled);
+     mHardware->stopPreview();
++    android_atomic_or(focusMsgs, &mMsgEnabled);
++
+     sCameraService->updateProxyDeviceState(
+         hardware::ICameraServiceProxy::CAMERA_STATE_IDLE,
+         mCameraIdStr, mCameraFacing, mClientPackageName);
