@@ -50,11 +50,14 @@ PRODUCT_PACKAGES += \
 # GSM
 PRODUCT_PACKAGES += libmt6572
 
+# Radio: the 8.1 service, with an adapter for the stock KitKat RIL (mtk-ril.so)
+PRODUCT_PACKAGES += \
+    rild \
+    libril \
+    librilmtk
+
 # Mali EGL/gralloc need this MediaTek blob; mkvendor.py makes it a module, so it must be listed
 PRODUCT_PACKAGES += libdpframework
-
-PRODUCT_PROPERTY_OVERRIDES += \
-    ro.telephony.ril_class=MediaTekRIL
 
 PRODUCT_COPY_FILES += \
      $(LOCAL_PATH)/configs/spn-conf.xml:system/etc/spn-conf.xml

@@ -96,13 +96,11 @@ TARGET_LD_SHIM_LIBS := \
     /system/lib/libmtkplayer.so|libxlog.so \
     /system/lib/libMtkVideoTranscoder.so|libmtk_symbols.so \
     /system/lib/librilmtkmd2.so|libmtk_symbols.so \
-    /system/lib/librilmtk.so|libmtk_symbols.so \
     /system/lib/libssladp.so|libmtk_symbols.so \
     /system/lib/libssladp.so|libxlog.so \
     /system/lib/libSwJpgCodec.so|libxlog.so \
     /system/lib/libvcodecdrv.so|libxlog.so \
     /system/lib/libvcodec_utility.so|libxlog.so \
-    /system/vendor/bin/hw/rild|libmtk_symbols.so \
     /system/vendor/lib/libwvm.so|libmtk_symbols.so \
     /system/vendor/lib/libWVStreamControlAPI_L3.so|libmtk_symbols.so \
     /system/xbin/BGW|libxlog.so \

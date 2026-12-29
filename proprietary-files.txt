@@ -34,7 +34,6 @@ bin/nvram_daemon
 bin/orientationd
 bin/permission_check
 bin/qmc5983d
-bin/rild
 bin/rildmd2
 bin/s62xd
 bin/sn
@@ -157,7 +156,6 @@ lib/libnvram_daemon_callback.so
 lib/libnvram_platform.so
 lib/libnvram_sec.so
 lib/libnvramagentclient.so
-lib/librilmtk.so
 lib/librilmtkmd2.so
 lib/libsched.so
 lib/libspeech_enh_lib.so
