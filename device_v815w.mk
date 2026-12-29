@@ -161,6 +161,7 @@ PRODUCT_PROPERTY_OVERRIDES := \
 # (384 MB) held only about 50 MB, and the kernel's low-memory killer was never needed.
 PRODUCT_PROPERTY_OVERRIDES += \
     ro.config.low_ram=true \
+    ro.config.per_app_memcg=false \
     ro.sys.fw.bg_apps_limit=12
 
 # Low-RAM builds turn off "high-end graphics", which keeps the status and navigation bars opaque
