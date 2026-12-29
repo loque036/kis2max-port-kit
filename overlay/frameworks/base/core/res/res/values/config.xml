@@ -161,4 +161,7 @@
         <item>255</item>
     </integer-array>
 
+    <!-- Has a notification LED: show its on/off option in Settings -->
+    <bool name="config_intrusiveNotificationLed">true</bool>
+
 </resources>

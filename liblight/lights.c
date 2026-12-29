@@ -58,6 +58,7 @@
 #include <cutils/log.h>
 
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 #include <errno.h>
@@ -87,44 +88,15 @@ static int g_attention = 0;
 char const*const TRACKBALL_FILE
         = "/sys/class/leds/jogball-backlight/brightness";
 
-/* RED LED */
-char const*const RED_LED_FILE
-        = "/sys/class/leds/red/brightness";
-
-char const*const RED_TRIGGER_FILE
-        = "/sys/class/leds/red/trigger";
-
-char const*const RED_DELAY_ON_FILE
-        = "/sys/class/leds/red/delay_on";
-
-char const*const RED_DELAY_OFF_FILE
-        = "/sys/class/leds/red/delay_off";
-
-/* GREEN LED */
-char const*const GREEN_LED_FILE
-        = "/sys/class/leds/green/brightness";
-
-char const*const GREEN_TRIGGER_FILE
-        = "/sys/class/leds/green/trigger";
-
-char const*const GREEN_DELAY_ON_FILE
-        = "/sys/class/leds/green/delay_on";
-
-char const*const GREEN_DELAY_OFF_FILE
-        = "/sys/class/leds/green/delay_off";
-
-/* BLUE LED */
-char const*const BLUE_LED_FILE
-        = "/sys/class/leds/blue/brightness";
-
-char const*const BLUE_TRIGGER_FILE
-        = "/sys/class/leds/blue/trigger";
-
-char const*const BLUE_DELAY_ON_FILE
-        = "/sys/class/leds/blue/delay_on";
-
-char const*const BLUE_DELAY_OFF_FILE
-        = "/sys/class/leds/blue/delay_off";
+/* RED AND GREEN LED */
+#define RED_LED_FILE "/sys/class/leds/red/brightness"
+#define RED_TRIGGER_FILE "/sys/class/leds/red/trigger"
+#define RED_DELAY_ON_FILE "/sys/class/leds/red/delay_on"
+#define RED_DELAY_OFF_FILE "/sys/class/leds/red/delay_off"
+#define GREEN_LED_FILE "/sys/class/leds/green/brightness"
+#define GREEN_TRIGGER_FILE "/sys/class/leds/green/trigger"
+#define GREEN_DELAY_ON_FILE "/sys/class/leds/green/delay_on"
+#define GREEN_DELAY_OFF_FILE "/sys/class/leds/green/delay_off"
 
 /* LCD BACKLIGHT */
 char const*const LCD_FILE
@@ -186,7 +158,6 @@ write_int(char const* path, int value)
 #endif
 
     fd = open(path, O_RDWR);
-	ALOGD("write_int open fd=%d\n", fd);
     if (fd >= 0) {
         char buffer[20];
         int bytes = sprintf(buffer, "%d\n", value);
@@ -225,136 +196,47 @@ is_lit(struct light_state_t const* state)
     return state->color & 0x00ffffff;
 }
 
-static int
-blink_red(int level, int onMS, int offMS)
+/* The phone has a red and a green LED. */
+struct led {
+    char const* brightness;
+    char const* trigger;
+    char const* delay_on;
+    char const* delay_off;
+    int on, onMS, offMS; /* what it shows now */
+};
+
+static struct led g_red = {
+    RED_LED_FILE, RED_TRIGGER_FILE, RED_DELAY_ON_FILE, RED_DELAY_OFF_FILE, 0, 0, 0 };
+static struct led g_green = {
+    GREEN_LED_FILE, GREEN_TRIGGER_FILE, GREEN_DELAY_ON_FILE, GREEN_DELAY_OFF_FILE, 0, 0, 0 };
+
+static void
+set_led(struct led* l, int on, int onMS, int offMS)
 {
-	static int preStatus = 0; // 0: off, 1: blink, 2: no blink
-	int nowStatus;
-	int i = 0;
+    int i;
 
-	if (level == 0)
-		nowStatus = 0;
-	else if (onMS && offMS)
-		nowStatus = 1;
-	else
-		nowStatus = 2;
+    if (!on || !onMS || !offMS)
+        onMS = offMS = 0;
+    /* setting the same state again would restart the blinking */
+    if (l->on == on && l->onMS == onMS && l->offMS == offMS)
+        return;
 
-	if (preStatus == nowStatus)
-		return -1;
-
-#ifdef LIGHTS_DBG_ON
-	ALOGD("blink_red, level=%d, onMS=%d, offMS=%d\n", level, onMS, offMS);
-#endif
-	if (nowStatus == 0) {
-        	write_int(RED_LED_FILE, 0);
-	}
-	else if (nowStatus == 1) {
-//        	write_int(RED_LED_FILE, level); // default full brightness
-		write_str(RED_TRIGGER_FILE, "timer");
-		while (((access(RED_DELAY_OFF_FILE, F_OK) == -1) || (access(RED_DELAY_OFF_FILE, R_OK|W_OK) == -1)) && i<10) {
-			ALOGD("RED_DELAY_OFF_FILE doesn't exist or cannot write!!\n");
-			led_wait_delay(5);//sleep 5ms for wait kernel LED class create led delay_off/delay_on node of fs
-			i++;
-		}
-		write_int(RED_DELAY_OFF_FILE, offMS);
-		write_int(RED_DELAY_ON_FILE, onMS);
-	}
-	else {
-		write_str(RED_TRIGGER_FILE, "none");
-        	write_int(RED_LED_FILE, 255); // default full brightness
-	}
-
-	preStatus = nowStatus;
-
-	return 0;
-}
-
-static int
-blink_green(int level, int onMS, int offMS)
-{
-	static int preStatus = 0; // 0: off, 1: blink, 2: no blink
-	int nowStatus;
-	int i = 0;
-
-	if (level == 0)
-		nowStatus = 0;
-	else if (onMS && offMS)
-		nowStatus = 1;
-	else
-		nowStatus = 2;
-
-	if (preStatus == nowStatus)
-		return -1;
-
-#ifdef LIGHTS_DBG_ON
-	ALOGD("blink_green, level=%d, onMS=%d, offMS=%d\n", level, onMS, offMS);
-#endif
-	if (nowStatus == 0) {
-        	write_int(GREEN_LED_FILE, 0);
-	}
-	else if (nowStatus == 1) {
-//        	write_int(GREEN_LED_FILE, level); // default full brightness
-		write_str(GREEN_TRIGGER_FILE, "timer");
-		while (((access(GREEN_DELAY_OFF_FILE, F_OK) == -1) || (access(GREEN_DELAY_OFF_FILE, R_OK|W_OK) == -1)) && i<10) {
-			ALOGD("GREEN_DELAY_OFF_FILE doesn't exist or cannot write!!\n");
-			led_wait_delay(5);//sleep 5ms for wait kernel LED class create led delay_off/delay_on node of fs
-			i++;
-		}
-		write_int(GREEN_DELAY_OFF_FILE, offMS);
-		write_int(GREEN_DELAY_ON_FILE, onMS);
-	}
-	else {
-		write_str(GREEN_TRIGGER_FILE, "none");
-        	write_int(GREEN_LED_FILE, 255); // default full brightness
-	}
-
-	preStatus = nowStatus;
-
-	return 0;
-}
-
-static int
-blink_blue(int level, int onMS, int offMS)
-{
-	static int preStatus = 0; // 0: off, 1: blink, 2: no blink
-	int nowStatus;
-	int i = 0;
-
-	if (level == 0)
-		nowStatus = 0;
-	else if (onMS && offMS)
-		nowStatus = 1;
-	else
-		nowStatus = 2;
-
-	if (preStatus == nowStatus)
-		return -1;
-
-#ifdef LIGHTS_DBG_ON
-	ALOGD("blink_blue, level=%d, onMS=%d, offMS=%d\n", level, onMS, offMS);
-#endif
-	if (nowStatus == 0) {
-        	write_int(BLUE_LED_FILE, 0);
-	}
-	else if (nowStatus == 1) {
-//        	write_int(BLUE_LED_FILE, level); // default full brightness
-		write_str(BLUE_TRIGGER_FILE, "timer");
-		while (((access(BLUE_DELAY_OFF_FILE, F_OK) == -1) || (access(BLUE_DELAY_OFF_FILE, R_OK|W_OK) == -1)) && i<10) {
-			ALOGD("BLUE_DELAY_OFF_FILE doesn't exist or cannot write!!\n");
-			led_wait_delay(5);//sleep 5ms for wait kernel LED class create led delay_off/delay_on node of fs
-			i++;
-		}
-		write_int(BLUE_DELAY_OFF_FILE, offMS);
-		write_int(BLUE_DELAY_ON_FILE, onMS);
-	}
-	else {
-		write_str(BLUE_TRIGGER_FILE, "none");
-        	write_int(BLUE_LED_FILE, 255); // default full brightness
-	}
-
-	preStatus = nowStatus;
-
-	return 0;
+    if (!on) {
+        write_int(l->brightness, 0); /* also stops the blink timer */
+    } else if (onMS) {
+        write_str(l->trigger, "timer");
+        /* the kernel creates delay_on/delay_off when the timer is selected */
+        for (i = 0; i < 10 && access(l->delay_off, W_OK); i++)
+            led_wait_delay(5);
+        write_int(l->delay_off, offMS);
+        write_int(l->delay_on, onMS);
+    } else {
+        write_str(l->trigger, "none");
+        write_int(l->brightness, 255);
+    }
+    l->on = on;
+    l->onMS = onMS;
+    l->offMS = offMS;
 }
 
 static int
@@ -430,7 +312,6 @@ static int
 set_speaker_light_locked(struct light_device_t* dev,
         struct light_state_t const* state)
 {
-    int len;
     int alpha, red, green, blue;
     int onMS, offMS;
     unsigned int colorRGB;
@@ -463,39 +344,23 @@ set_speaker_light_locked(struct light_device_t* dev,
     	red = green = blue = 0;
     }
 
-    if (red) {
-        blink_green(0, 0, 0);
-        blink_blue(0, 0, 0);
-        blink_red(red, onMS, offMS);
+    /* Nearest of red, green and both (yellow). White and blue, the usual colours of a
+     * notification, are shown in green so that they don't look like a low battery. */
+    if (blue >= 128 && blue >= red) {
+        red = 0;
+        green = 255;
     }
-    else if (green) {
-        blink_red(0, 0, 0);
-        blink_blue(0, 0, 0);
-        blink_green(green, onMS, offMS);
-    }
-    else if (blue) {
-        blink_red(0, 0, 0);
-        blink_green(0, 0, 0);
-        blink_blue(blue, onMS, offMS);
-    }
-    else {
-        blink_red(0, 0, 0);
-        blink_green(0, 0, 0);
-        blink_blue(0, 0, 0);
-    }
+    set_led(&g_red, red >= 64 && red * 4 >= green, onMS, offMS);
+    set_led(&g_green, green >= 64 && green * 4 >= red, onMS, offMS);
 
     return 0;
 }
 
+/* A notification is shown over the battery state; otherwise it would never be seen while charging. */
 static void
 handle_speaker_battery_locked(struct light_device_t* dev)
 {
-    if (is_lit(&g_battery)) {
-        set_speaker_light_locked(dev, &g_battery);
-    } else {
-    	set_speaker_light_locked(dev, &g_battery); /*Turkey workaround: notification and Low battery case, IPO bootup, NLED cannot blink*/
-        set_speaker_light_locked(dev, &g_notification);
-    }
+    set_speaker_light_locked(dev, is_lit(&g_notification) ? &g_notification : &g_battery);
 }
 
 static int

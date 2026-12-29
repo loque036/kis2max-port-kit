@@ -22,4 +22,7 @@
     <!-- Hardware keys: home, back, menu -->
     <integer name="config_deviceHardwareKeys">7</integer>
 
+    <!-- Notification and battery LED (red + green), can blink: 1 + 2 + 8 + 64 -->
+    <integer name="config_deviceLightCapabilities">75</integer>
+
 </resources>

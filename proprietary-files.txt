@@ -84,7 +84,6 @@ lib/hw/gps.default.so
 lib/hw/gralloc.default.so
 lib/hw/gralloc.mt6572.so
 lib/hw/hwcomposer.mt6572.so
-lib/hw/lights.default.so
 lib/hw/sensors.default.so
 lib/libAGifEncoder.so
 lib/libGdmaScalerPipe.so
