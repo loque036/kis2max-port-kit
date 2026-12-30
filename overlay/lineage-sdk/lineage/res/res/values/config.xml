@@ -22,6 +22,9 @@
     <!-- Hardware keys: home, back, menu -->
     <integer name="config_deviceHardwareKeys">7</integer>
 
+    <!-- None of them wakes the phone; the volume keys can, as an option (64) -->
+    <integer name="config_deviceHardwareWakeKeys">64</integer>
+
     <!-- Notification and battery LED (red + green), can blink: 1 + 2 + 8 + 64 -->
     <integer name="config_deviceLightCapabilities">75</integer>
 

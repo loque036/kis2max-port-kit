@@ -23,6 +23,7 @@ LineageOS, missing years of security fixes, and mixing them with current Lineage
 | hardware/interfaces | 0006 (8.1) the sensors service gets the input group: the stock KitKat sensors HAL reads /dev/input | ours |
 | hardware/lineage/interfaces | 0001 (8.1) preview buffers are real window buffers: the stock camera HAL takes a reference to the object around the handle | ours |
 | packages/apps/Snap | 0002 (8.1) 640x480 video uses the 480p profile: 8.1 has no VGA quality | ours |
+| system/core | 0012 (8.1) libsuspend tells the 3.4 kernel again when the screen is off (early suspend, code of 7.1): without it the display and the touch keys stayed on | ours |
 | frameworks/native | 0001 MediaTek: Fix Graphics | commit 9e109b3a |
 | frameworks/opt/telephony | 0001-0004 (fake ICCID, 2G/3G switch, carrier name, USSD) | commits |
 | system/core | 0001-0009 (battery voltage, MTK mkbootimg, permissive init, MTK serial, old-kernel fixes, log noise) | commits |
