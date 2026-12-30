@@ -1,0 +1,55 @@
+From: loque036 <30961953+loque036@users.noreply.github.com>
+Subject: [PATCH] Brightness percentage follows the automatic brightness
+
+Same as the slider; needs the frameworks/base patch.
+---
+diff --git a/src/com/android/settings/display/BrightnessLevelPreferenceController.java b/src/com/android/settings/display/BrightnessLevelPreferenceController.java
+index 78fec32..ed01972 100644
+--- a/src/com/android/settings/display/BrightnessLevelPreferenceController.java
++++ b/src/com/android/settings/display/BrightnessLevelPreferenceController.java
+@@ -30,6 +30,7 @@ import android.support.v7.preference.Preference;
+ import android.support.v7.preference.PreferenceScreen;
+ import android.util.Log;
+ 
++import com.android.internal.util.AutoBrightness;
+ import com.android.settings.core.PreferenceControllerMixin;
+ import com.android.settingslib.core.AbstractPreferenceController;
+ import com.android.settingslib.core.lifecycle.Lifecycle;
+@@ -48,6 +49,7 @@ public class BrightnessLevelPreferenceController extends AbstractPreferenceContr
+     private static final Uri BRIGHTNESS_URI;
+     private static final Uri BRIGHTNESS_FOR_VR_URI;
+     private static final Uri BRIGHTNESS_ADJ_URI;
++    private static final Uri BRIGHTNESS_AUTO_BASE_URI;
+ 
+     private final int mMinBrightness;
+     private final int mMaxBrightness;
+@@ -62,6 +64,7 @@ public class BrightnessLevelPreferenceController extends AbstractPreferenceContr
+         BRIGHTNESS_URI = System.getUriFor(System.SCREEN_BRIGHTNESS);
+         BRIGHTNESS_FOR_VR_URI = System.getUriFor(System.SCREEN_BRIGHTNESS_FOR_VR);
+         BRIGHTNESS_ADJ_URI = System.getUriFor(System.SCREEN_AUTO_BRIGHTNESS_ADJ);
++        BRIGHTNESS_AUTO_BASE_URI = System.getUriFor(AutoBrightness.BASE_SETTING);
+     }
+ 
+     private ContentObserver mBrightnessObserver =
+@@ -118,6 +121,8 @@ public class BrightnessLevelPreferenceController extends AbstractPreferenceContr
+         mContentResolver.registerContentObserver(BRIGHTNESS_URI, false, mBrightnessObserver);
+         mContentResolver.registerContentObserver(BRIGHTNESS_FOR_VR_URI, false, mBrightnessObserver);
+         mContentResolver.registerContentObserver(BRIGHTNESS_ADJ_URI, false, mBrightnessObserver);
++        mContentResolver.registerContentObserver(BRIGHTNESS_AUTO_BASE_URI, false,
++                mBrightnessObserver);
+     }
+ 
+     @Override
+@@ -142,6 +147,12 @@ public class BrightnessLevelPreferenceController extends AbstractPreferenceContr
+         if (brightnessMode == System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC) {
+             final float value = Settings.System.getFloat(mContentResolver,
+                     System.SCREEN_AUTO_BRIGHTNESS_ADJ, 0);
++            final float base = Settings.System.getFloat(mContentResolver,
++                    AutoBrightness.BASE_SETTING, -1f);
++            if (base >= 0f) {
++                return getPercentage(mMaxBrightness * AutoBrightness.getLevel(mContext, base, value),
++                        mMinBrightness, mMaxBrightness);
++            }
+             // auto brightness is between -1 and 1
+             return getPercentage(value, -1, 1);
+         }

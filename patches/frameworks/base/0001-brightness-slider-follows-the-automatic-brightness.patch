@@ -1,0 +1,258 @@
+From: loque036 <30961953+loque036@users.noreply.github.com>
+Subject: [PATCH] Brightness slider follows the automatic brightness
+
+In automatic mode the slider showed the user's adjustment and stood still. Publish the brightness
+for the ambient light, show the resulting brightness, and turn a dragged position into the
+adjustment that gives it, as in newer Android versions.
+---
+diff --git a/core/java/com/android/internal/util/AutoBrightness.java b/core/java/com/android/internal/util/AutoBrightness.java
+new file mode 100644
+index 00000000..46e624da
+--- /dev/null
++++ b/core/java/com/android/internal/util/AutoBrightness.java
+@@ -0,0 +1,68 @@
++/*
++ * Copyright (C) 2026 The LineageOS Project
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++package com.android.internal.util;
++
++import android.content.Context;
++import android.util.MathUtils;
++
++/**
++ * Converts between the user's automatic brightness adjustment (-1 to 1) and the brightness it
++ * results in (0 to 1), with the same formula as AutomaticBrightnessController.
++ */
++public final class AutoBrightness {
++    /**
++     * System setting written by the display power controller: the automatic brightness (0 to 1)
++     * for the current ambient light, before the user's adjustment.
++     */
++    public static final String BASE_SETTING = "screen_auto_brightness_base";
++
++    /** Above this the adjustment has no visible effect: any power of 1 is 1. */
++    private static final float MAX_ADJUSTABLE_BASE = 0.99f;
++
++    private AutoBrightness() {
++    }
++
++    private static float getMaxGamma(Context context) {
++        return context.getResources().getFraction(
++                com.android.internal.R.fraction.config_autoBrightnessAdjustmentMaxGamma, 1, 1);
++    }
++
++    /** Brightness for a base brightness and an adjustment. */
++    public static float getLevel(Context context, float base, float adjustment) {
++        final float adj = MathUtils.constrain(adjustment, -1f, 1f);
++        return (float) Math.pow(base, Math.pow(getMaxGamma(context), -adj));
++    }
++
++    /**
++     * Adjustment that turns a base brightness into the given one, or as near as it gets.
++     * Returns the current adjustment if the light is too bright for it to matter.
++     */
++    public static float getAdjustment(Context context, float base, float level, float current) {
++        final float maxGamma = getMaxGamma(context);
++        if (base <= 0f || base > MAX_ADJUSTABLE_BASE || maxGamma <= 1f) {
++            return current;
++        }
++        if (level >= 1f) {
++            return 1f;
++        }
++        if (level <= 0f) {
++            return -1f;
++        }
++        final double gamma = Math.log(level) / Math.log(base);
++        return MathUtils.constrain((float) (-Math.log(gamma) / Math.log(maxGamma)), -1f, 1f);
++    }
++}
+diff --git a/packages/SystemUI/src/com/android/systemui/settings/BrightnessController.java b/packages/SystemUI/src/com/android/systemui/settings/BrightnessController.java
+index 62eccb6c..02bf7662 100644
+--- a/packages/SystemUI/src/com/android/systemui/settings/BrightnessController.java
++++ b/packages/SystemUI/src/com/android/systemui/settings/BrightnessController.java
+@@ -38,6 +38,7 @@ import android.widget.ImageView;
+ 
+ import com.android.internal.logging.MetricsLogger;
+ import com.android.internal.logging.nano.MetricsProto.MetricsEvent;
++import com.android.internal.util.AutoBrightness;
+ import com.android.systemui.Dependency;
+ 
+ import java.util.ArrayList;
+@@ -79,6 +80,12 @@ public class BrightnessController implements ToggleSlider.Listener {
+ 
+     private volatile boolean mAutomatic;  // Brightness adjusted automatically using ambient light.
+     private volatile boolean mIsVrModeEnabled;
++    // The user is dragging the slider: do not move it with the ambient light.
++    private volatile boolean mTracking;
++    // Automatic brightness (0 to 1) before the user's adjustment, or -1 if not known. The slider
++    // then shows the adjustment instead of the brightness.
++    private volatile float mAutoBase = -1f;
++    private volatile float mAutoAdj;
+     private boolean mListening;
+     private boolean mExternalChange;
+ 
+@@ -97,6 +104,8 @@ public class BrightnessController implements ToggleSlider.Listener {
+                 Settings.System.getUriFor(Settings.System.SCREEN_BRIGHTNESS_FOR_VR);
+         private final Uri BRIGHTNESS_ADJ_URI =
+                 Settings.System.getUriFor(Settings.System.SCREEN_AUTO_BRIGHTNESS_ADJ);
++        private final Uri BRIGHTNESS_AUTO_BASE_URI =
++                Settings.System.getUriFor(AutoBrightness.BASE_SETTING);
+ 
+         public BrightnessObserver(Handler handler) {
+             super(handler);
+@@ -111,6 +120,12 @@ public class BrightnessController implements ToggleSlider.Listener {
+         public void onChange(boolean selfChange, Uri uri) {
+             if (selfChange) return;
+ 
++            if (BRIGHTNESS_AUTO_BASE_URI.equals(uri)) {
++                if (mAutomatic) {
++                    mBackgroundHandler.post(mUpdateSliderRunnable);
++                }
++                return;
++            }
+             if (BRIGHTNESS_MODE_URI.equals(uri)) {
+                 mBackgroundHandler.post(mUpdateModeRunnable);
+                 mBackgroundHandler.post(mUpdateSliderRunnable);
+@@ -144,6 +159,9 @@ public class BrightnessController implements ToggleSlider.Listener {
+             cr.registerContentObserver(
+                     BRIGHTNESS_ADJ_URI,
+                     false, this, UserHandle.USER_ALL);
++            cr.registerContentObserver(
++                    BRIGHTNESS_AUTO_BASE_URI,
++                    false, this, UserHandle.USER_ALL);
+         }
+ 
+         public void stopObserving() {
+@@ -218,6 +236,17 @@ public class BrightnessController implements ToggleSlider.Listener {
+                 float value = Settings.System.getFloatForUser(mContext.getContentResolver(),
+                         Settings.System.SCREEN_AUTO_BRIGHTNESS_ADJ, 0,
+                         UserHandle.USER_CURRENT);
++                if (mTracking) return;
++                mAutoAdj = value;
++                mAutoBase = Settings.System.getFloatForUser(mContext.getContentResolver(),
++                        AutoBrightness.BASE_SETTING, -1f, UserHandle.USER_CURRENT);
++                if (mAutoBase >= 0f) {
++                    final int level = Math.round(mMaximumBacklight
++                            * AutoBrightness.getLevel(mContext, mAutoBase, value));
++                    mHandler.obtainMessage(MSG_UPDATE_SLIDER, mMaximumBacklight - mMinimumBacklight,
++                            Math.max(0, level - mMinimumBacklight)).sendToTarget();
++                    return;
++                }
+                 mHandler.obtainMessage(MSG_UPDATE_SLIDER, (int) BRIGHTNESS_ADJ_RESOLUTION,
+                         (int) ((value + 1) * BRIGHTNESS_ADJ_RESOLUTION / 2f)).sendToTarget();
+             } else {
+@@ -366,6 +395,7 @@ public class BrightnessController implements ToggleSlider.Listener {
+             int value, boolean stopTracking) {
+         updateIcon(mAutomatic);
+         if (mExternalChange) return;
++        mTracking = tracking;
+ 
+         if (mIsVrModeEnabled) {
+             final int val = value + mMinimumBacklightForVr;
+@@ -398,7 +428,10 @@ public class BrightnessController implements ToggleSlider.Listener {
+                     });
+             }
+         } else {
+-            final float adj = value / (BRIGHTNESS_ADJ_RESOLUTION / 2f) - 1;
++            final float adj = mAutoBase >= 0f
++                    ? AutoBrightness.getAdjustment(mContext, mAutoBase,
++                            (value + mMinimumBacklight) / (float) mMaximumBacklight, mAutoAdj)
++                    : value / (BRIGHTNESS_ADJ_RESOLUTION / 2f) - 1;
+             if (stopTracking) {
+                 MetricsLogger.action(mContext, MetricsEvent.ACTION_BRIGHTNESS_AUTO, value);
+             }
+@@ -409,6 +442,8 @@ public class BrightnessController implements ToggleSlider.Listener {
+                         Settings.System.putFloatForUser(mContext.getContentResolver(),
+                                 Settings.System.SCREEN_AUTO_BRIGHTNESS_ADJ, adj,
+                                 UserHandle.USER_CURRENT);
++                        // The adjustment is limited: show the brightness that it gives
++                        mBackgroundHandler.post(mUpdateSliderRunnable);
+                     }
+                 });
+             }
+diff --git a/services/core/java/com/android/server/display/AutomaticBrightnessController.java b/services/core/java/com/android/server/display/AutomaticBrightnessController.java
+index 9aabdab7..78c9fa57 100644
+--- a/services/core/java/com/android/server/display/AutomaticBrightnessController.java
++++ b/services/core/java/com/android/server/display/AutomaticBrightnessController.java
+@@ -163,6 +163,9 @@ class AutomaticBrightnessController {
+     // Use -1 if there is no current auto-brightness value available.
+     private int mScreenAutoBrightness = -1;
+ 
++    // The automatic brightness before the user's adjustment, or -1 if not known yet.
++    private float mBaseBrightness = -1.0f;
++
+     // The screen auto-brightness adjustment factor in the range -1 (dimmer) to 1 (brighter)
+     private float mScreenAutoBrightnessAdjustment = 0.0f;
+ 
+@@ -534,6 +537,11 @@ class AutomaticBrightnessController {
+         float value = mScreenAutoBrightnessSpline.interpolate(mAmbientLux);
+         float gamma = 1.0f;
+ 
++        if (mBaseBrightness != value) {
++            mBaseBrightness = value;
++            mCallbacks.onBaseBrightnessChanged(value);
++        }
++
+         if (USE_SCREEN_AUTO_BRIGHTNESS_ADJUSTMENT
+                 && mScreenAutoBrightnessAdjustment != 0.0f) {
+             final float adjGamma = MathUtils.pow(mScreenAutoBrightnessAdjustmentMaxGamma,
+@@ -661,6 +669,9 @@ class AutomaticBrightnessController {
+     /** Callbacks to request updates to the display's power state. */
+     interface Callbacks {
+         void updateBrightness();
++
++        /** The brightness for the ambient light changed, before the user's adjustment. */
++        void onBaseBrightnessChanged(float base);
+     }
+ 
+     /**
+diff --git a/services/core/java/com/android/server/display/DisplayPowerController.java b/services/core/java/com/android/server/display/DisplayPowerController.java
+index 80bdf1ff..3c994f34 100644
+--- a/services/core/java/com/android/server/display/DisplayPowerController.java
++++ b/services/core/java/com/android/server/display/DisplayPowerController.java
+@@ -18,6 +18,8 @@ package com.android.server.display;
+ 
+ import android.app.ActivityManager;
+ import com.android.internal.app.IBatteryStats;
++import com.android.internal.os.BackgroundThread;
++import com.android.internal.util.AutoBrightness;
+ import com.android.server.LocalServices;
+ import com.android.server.am.BatteryStatsService;
+ import com.android.server.lights.LightsManager;
+@@ -39,6 +41,8 @@ import android.os.PowerManager;
+ import android.os.RemoteException;
+ import android.os.SystemClock;
+ import android.os.Trace;
++import android.os.UserHandle;
++import android.provider.Settings;
+ import android.util.MathUtils;
+ import android.util.Slog;
+ import android.util.Spline;
+@@ -877,6 +881,14 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
+         sendUpdatePowerState();
+     }
+ 
++    @Override
++    public void onBaseBrightnessChanged(final float base) {
++        // For the brightness sliders. Not from this thread: it holds up the display.
++        BackgroundThread.getHandler().post(() -> Settings.System.putFloatForUser(
++                mContext.getContentResolver(), AutoBrightness.BASE_SETTING, base,
++                UserHandle.USER_CURRENT));
++    }
++
+     private void blockScreenOn() {
+         if (mPendingScreenOnUnblocker == null) {
+             Trace.asyncTraceBegin(Trace.TRACE_TAG_POWER, SCREEN_ON_BLOCKED_TRACE_NAME, 0);
